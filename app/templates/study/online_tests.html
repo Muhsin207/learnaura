@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Online tests{% endblock %}
+{% block content %}
+<div class="row">
+  <h1>Online tests</h1>
+  <a class="button" href="{{ url_for('study.new_online_test') }}">Create online test</a>
+</div>
+<p class="muted">Create class-specific multiple-choice quizzes for students to complete in their portal.</p>
+<table>
+  <thead><tr><th>Class</th><th>Subject</th><th>Quiz</th><th>Questions</th><th>Attempts</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for quiz in quizzes %}
+    <tr>
+      <td>{{ quiz['class_name'] }}</td><td>{{ quiz['subject'] }}</td><td>{{ quiz['title'] }}</td>
+      <td>{{ quiz['question_count'] }}</td><td>{{ quiz['attempt_count'] }}</td>
+      <td>{{ quiz['status']|title }}</td>
+      <td><a href="{{ url_for('study.edit_online_test', quiz_id=quiz['id']) }}">{{ 'Manage' if quiz['status'] == 'draft' else 'View results' }}</a></td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="muted">No online tests created yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

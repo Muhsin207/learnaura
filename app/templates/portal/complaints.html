@@ -1,0 +1,34 @@
+{% extends "portal/base.html" %}
+{% block title %}Complaints{% endblock %}
+{% block content %}
+<h1>Contact the school administration</h1>
+<p class="muted">Your complaint is private to the admin/principal team. Parent accounts cannot access this section.</p>
+<section class="card">
+  <h2>Submit a complaint</h2>
+  <form method="post">
+    {{ csrf_field() }}
+    <label>Subject
+      <input name="subject" maxlength="120" required>
+    </label>
+    <label>Details
+      <textarea name="message" rows="5" maxlength="5000" required></textarea>
+    </label>
+    <button type="submit">Send privately</button>
+  </form>
+</section>
+<h2>Your complaints</h2>
+<div class="stack">
+{% for complaint in complaints %}
+  <article class="card">
+    <div class="row">
+      <h3>{{ complaint['subject'] }}</h3>
+      <span class="badge {{ 'pending' if complaint['status'] != 'resolved' else 'sent' }}">{{ complaint['status'].replace('_', ' ') }}</span>
+    </div>
+    <p class="preserve-lines">{{ complaint['message'] }}</p>
+    <p class="muted">Submitted {{ complaint['created_at'] }}</p>
+  </article>
+{% else %}
+  <p class="muted">You have not submitted any complaints.</p>
+{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Create class test{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Create class test</h1>
+  <form method="post">
+    {{ csrf_field() }}
+    <label>Class
+      <select name="class_id" required>
+        <option value="">Select a class</option>
+        {% for c in classes %}<option value="{{ c['id'] }}">{{ c['name'] }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Subject <input name="subject" maxlength="80" required></label>
+    <label>Test name <input name="title" maxlength="120" required></label>
+    <label>Test date <input type="date" name="test_date" required></label>
+    <label>Maximum marks <input type="number" name="max_marks" min="0.01" max="10000" step="0.01" required></label>
+    <button type="submit">Create draft</button>
+    <a href="{{ url_for('study.tests') }}">Cancel</a>
+  </form>
+</section>
+{% endblock %}

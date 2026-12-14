@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Announcement delivery{% endblock %}
+{% block content %}
+<div class="row">
+  <h1>Announcement delivery</h1>
+  {% if retryable and not manual_mode %}
+  <form method="post" action="{{ url_for('notifications.retry_broadcast', broadcast_id=broadcast['id']) }}" class="inline">
+    {{ csrf_field() }}<button type="submit">Retry pending / failed</button>
+  </form>
+  {% endif %}
+</div>
+<p><strong>Class:</strong> {{ broadcast['class_name'] }} · <strong>Created:</strong> {{ broadcast['created_at'] }}</p>
+<p>{{ broadcast['message'] }}</p>
+<p><a href="{{ url_for('notifications.broadcasts') }}">Back to parent messages</a></p>
+<table>
+  <thead><tr><th>Student</th><th>WhatsApp</th><th>Status</th><th>Tries</th><th>Detail</th></tr></thead>
+  <tbody>
+  {% for r in recipients %}
+    <tr>
+      <td>{{ r['student_name'] }} ({{ r['roll_no'] }})</td><td>{{ r['phone'] }}</td>
+      <td><span class="badge {{ r['status'] }}">{{ r['status'] }}</span></td>
+      <td>{{ r['attempts'] }}</td><td>{{ r['error'] or r['provider_message_id'] or '' }}</td>
+    </tr>
+  {% else %}<tr><td colspan="5" class="muted">No recipients.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

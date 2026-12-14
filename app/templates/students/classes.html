@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Classes{% endblock %}
+{% block content %}
+<h1>Classes</h1>
+<form method="post" class="filters">
+  {{ csrf_field() }}
+  <input name="name" placeholder="e.g. 10-A" maxlength="50" required>
+  <button type="submit">Add class</button>
+</form>
+<table>
+  <thead><tr><th>Class</th><th>Active students</th></tr></thead>
+  <tbody>
+  {% for c in classes %}<tr><td>{{ c['name'] }}</td><td>{{ c['student_count'] }}</td></tr>
+  {% else %}<tr><td colspan="2" class="muted">No classes yet. Add one above.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

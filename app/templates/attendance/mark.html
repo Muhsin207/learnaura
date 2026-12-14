@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}{{ session['class_name'] }} · {{ session['session_date'] }}{% endblock %}
+{% block content %}
+{% set is_open = session['status'] == 'open' %}
+<div class="row">
+  <h1>{{ session['class_name'] }} · {{ session['session_date'] }}
+      <small>{{ session['title'] }}</small></h1>
+  <span class="badge {{ session['status'] }}">{{ session['status'] }}</span>
+</div>
+
+{% if is_open and can('attendance.mark') %}
+  {% if can('attendance.finalize') %}
+    {% if config['WHATSAPP_PROVIDER'] == 'click_to_chat' %}
+    <p class="muted">Select a status for each student. Finalizing marks anyone left blank as absent
+      and prepares a separate WhatsApp message link for each absent student's guardian. Open each chat
+      and tap Send; messages are not sent automatically in this mode.</p>
+    {% else %}
+    <p class="muted">Select a status for each student. Finalizing marks anyone left blank as absent and
+      sends an individual WhatsApp alert to each absent student's guardian.</p>
+    {% endif %}
+  {% else %}
+  <p class="muted">Select a status for each student and save your marks. A principal/admin must finalize
+    this attendance before guardian alerts are sent or WhatsApp links are prepared.</p>
+  {% endif %}
+{% endif %}
+
+<form method="post" id="marks-form">
+  {{ csrf_field() }}
+  <div class="counts" aria-live="polite">
+    <span><b id="c-present">0</b>present</span><span><b id="c-late">0</b>late</span>
+    <span><b id="c-absent">0</b>absent</span><span><b id="c-blank">0</b>not marked</span>
+  </div>
+  <table>
+    <thead><tr><th>Roll</th><th>Name</th><th>Present</th><th>Late</th><th>Absent</th></tr></thead>
+    <tbody>
+    {% for st in roster %}
+      <tr>
+        <td>{{ st['roll_no'] }}</td>
+        <td>{{ st['name'] }}{% if st['auto_marked'] %} <span class="badge auto">auto</span>{% endif %}</td>
+        {% for value in ('present', 'late', 'absent') %}
+        <td class="choice">
+          <input type="radio" name="status_{{ st['id'] }}" value="{{ value }}"
+                 aria-label="{{ value }} for {{ st['name'] }}"
+                 {{ 'checked' if st['status'] == value }}
+                 {{ 'disabled' if not (is_open and can('attendance.mark')) }}>
+        </td>
+        {% endfor %}
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted">No active students in this class.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  {% if is_open %}
+  <div class="actions-bar">
+    {% if can('attendance.mark') %}
+    <button type="button" class="secondary" id="all-present">Mark all present</button>
+    {% if not can('attendance.finalize') %}
+    <button type="submit" formaction="{{ url_for('attendance.save', session_id=session['id']) }}">Save marks</button>
+    {% endif %}
+    {% endif %}
+    {% if can('attendance.finalize') %}
+    <button type="submit" class="whatsapp-action"
+            formaction="{{ url_for('attendance.finalize', session_id=session['id']) }}"
+            aria-label="{% if config['WHATSAPP_PROVIDER'] == 'click_to_chat' %}Save marks, finalize attendance, and prepare WhatsApp links{% else %}Save marks, finalize attendance, and send WhatsApp alerts{% endif %}"
+            data-confirm="{% if config['WHATSAPP_PROVIDER'] == 'click_to_chat' %}Save these marks and finalize attendance? Unmarked students become absent. Individual WhatsApp links will be prepared; you must open each chat and tap Send. This cannot be undone.{% else %}Save these marks and finalize attendance? Unmarked students become absent and an individual WhatsApp alert will be sent to each absent student's guardian. This cannot be undone.{% endif %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M20.2 11.7a8.1 8.1 0 0 1-12 7.1l-4.1 1.1 1.1-4a8.1 8.1 0 1 1 15-4.2Z"/>
+        <path d="M8.2 7.5c-.3.4-.7 1-.7 1.7 0 1.2.9 2.5 1.1 2.7.2.2 1.8 2.8 4.4 3.8 2.1.8 2.6.6 3.1.5.5-.1 1.6-.7 1.8-1.3.2-.6.2-1.1.1-1.2-.1-.1-.3-.2-.7-.4l-1.7-.8c-.2-.1-.4-.1-.5.2-.2.3-.6.8-.8 1-.1.2-.3.2-.6.1-.3-.1-1.2-.4-2.2-1.3-.8-.7-1.3-1.6-1.5-1.9-.2-.3 0-.4.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.8-1.9c-.2-.5-.4-.5-.6-.5h-.5c-.2 0-.5.1-.7.4Z"/>
+      </svg>
+      {% if config['WHATSAPP_PROVIDER'] == 'click_to_chat' %}
+      Save marks &amp; prepare WhatsApp links
+      {% else %}
+      Save marks &amp; send WhatsApp alerts
+      {% endif %}
+    </button>
+    {% endif %}
+  </div>
+  {% endif %}
+</form>
+
+  {% if session['status'] == 'finalized' and can('attendance.finalize')
+        and config['WHATSAPP_PROVIDER'] == 'click_to_chat' %}
+  <section class="card">
+    <h2>Send WhatsApp alerts</h2>
+    <p class="muted">Open each chat in the tuition WhatsApp Business app, review the prefilled message,
+      and tap <strong>Send</strong>. The dashboard cannot confirm whether you sent it.</p>
+    <table>
+      <thead><tr><th>Student</th><th>Guardian</th><th>WhatsApp</th></tr></thead>
+      <tbody>
+      {% for item in whatsapp_links %}
+        <tr>
+          <td>{{ item['student_name'] }}</td>
+          <td>{{ item['guardian_name'] or 'Parent/Guardian' }}</td>
+          <td>
+            {% if item['whatsapp_link'] %}
+            <a class="button" href="{{ item['whatsapp_link'] }}" target="_blank"
+               rel="noopener noreferrer">Open WhatsApp</a>
+            {% else %}
+            <span class="muted">Guardian number is missing or invalid</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="3" class="muted">No absent students to notify.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+
+{% endblock %}

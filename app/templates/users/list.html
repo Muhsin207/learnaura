@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="row"><h1>Users</h1><a class="button" href="{{ url_for('users.create') }}">Add user</a></div>
+<table>
+  <thead><tr><th>Photo</th><th>Username</th><th>Name</th><th>Phone</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for u in users %}
+    <tr class="{{ '' if u['is_active'] else 'inactive' }}">
+      <td>
+        {% if u['photo_key'] %}<img class="table-avatar" src="{{ url_for('users.photo', user_id=u['id']) }}" alt="">
+        {% else %}<span class="table-avatar avatar-initial" aria-hidden="true">{{ u['full_name'][:1] }}</span>{% endif %}
+      </td>
+      <td>{{ u['username'] }}</td><td>{{ u['full_name'] }}</td>
+      <td>{{ u['phone'] or 'Not set' }}</td><td>{{ u['email'] or 'Not set' }}</td><td>{{ u['role'] }}</td>
+      <td>{{ 'Active' if u['is_active'] else 'Inactive' }}</td>
+      <td>
+        <a href="{{ url_for('users.edit', user_id=u['id']) }}">Edit profile</a>
+        {% if u['id'] != g.user['id'] %}
+        <form method="post" action="{{ url_for('users.toggle', user_id=u['id']) }}" class="inline">
+          {{ csrf_field() }}<button class="link" type="submit">{{ 'Deactivate' if u['is_active'] else 'Activate' }}</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "portal/base.html" %}
+{% block title %}{{ quiz['title'] }} · Online test{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <p class="student-section-kicker">{{ quiz['class_name'] }} · {{ quiz['subject'] }}</p>
+  <h1>{{ quiz['title'] }}</h1>
+  {% if quiz['instructions'] %}<p>{{ quiz['instructions'] }}</p>{% endif %}
+  {% if attempt %}
+  {% if attempt['status'] == 'in_progress' %}
+  <div class="online-quiz" data-exam-monitor
+       data-violation-url="{{ url_for('portal.report_quiz_violation', quiz_id=quiz['id']) }}">
+    <p class="student-section-kicker">TEST IN PROGRESS</p>
+    <p>Stay on this page and in fullscreen until you submit. Leaving the test tab or fullscreen will end this attempt.</p>
+    <button type="button" class="secondary" data-enter-fullscreen>Enter fullscreen</button>
+    <p data-exam-status role="status"></p>
+    <form method="post" data-exam-answers>
+      {{ csrf_field() }}
+      <input type="hidden" name="fullscreen_confirmed" value="">
+      {% for question in questions %}
+      <fieldset>
+        <legend>{{ loop.index }}. {{ question['prompt'] }} <small>({{ question['points'] }} point{{ '' if question['points'] == 1 else 's' }})</small></legend>
+        {% for option in ('A', 'B', 'C', 'D') %}
+        {% set option_text = question['option_' ~ option|lower] %}
+        <label><input type="radio" name="answer_{{ question['id'] }}" value="{{ option }}" required> {{ option }}. {{ option_text }}</label>
+        {% endfor %}
+      </fieldset>
+      {% endfor %}
+      <button type="submit">Submit answers</button>
+    </form>
+  </div>
+  {% else %}
+  <div class="student-side-card">
+    {% if attempt['status'] == 'submitted' %}
+    <p class="student-section-kicker">TEST SUBMITTED</p>
+    <h2>Your score</h2>
+    <p class="snapshot-value"><strong>{{ attempt['score'] }} / {{ attempt['max_score'] }}</strong></p>
+    <p>{{ (attempt['score'] * 100 / attempt['max_score'])|round(1) }}%</p>
+    {% elif attempt['status'] == 'violation' %}
+    <p class="student-section-kicker">ATTEMPT ENDED</p><h2>Test rules were interrupted</h2>
+    <p>This attempt was closed and recorded. Your teacher can help if you believe this was a mistake.</p>
+    {% elif attempt['status'] == 'missed' %}
+    <p class="student-section-kicker">TEST CLOSED</p><h2>Test not attempted</h2>
+    <p>The scheduled time for this test has passed.</p>
+    {% else %}
+    <p class="student-section-kicker">TEST CLOSED</p><h2>Time is up</h2>
+    <p>This attempt is closed. Your teacher can help if you need assistance.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+  <a class="button secondary" href="{{ url_for('portal.quizzes') }}">Back to online tests</a>
+  {% elif window_state == 'upcoming' %}
+  <div class="student-side-card"><p class="student-section-kicker">SCHEDULED</p>
+    <h2>Not open yet</h2><p>This test opens {{ schedule_label }}.</p>
+  </div>
+  <a class="button secondary" href="{{ url_for('portal.quizzes') }}">Back to online tests</a>
+  {% elif window_state != 'open' %}
+  <div class="student-side-card"><p class="student-section-kicker">TEST CLOSED</p>
+    <h2>Not available</h2><p>This test is not currently scheduled to accept attempts.</p>
+  </div>
+  <a class="button secondary" href="{{ url_for('portal.quizzes') }}">Back to online tests</a>
+  {% else %}
+  <div class="student-side-card"><p class="student-section-kicker">READY TO BEGIN</p>
+    <h2>One attempt · {{ quiz['duration_minutes'] }} minutes</h2>
+    <p>Fullscreen is required. Switching to another tab or leaving fullscreen ends the attempt.</p>
+    <p class="muted">Scheduled start: {{ schedule_label }}</p>
+    <p data-exam-start-status role="status"></p>
+  </div>
+  <form method="post" data-exam-start>
+    {{ csrf_field() }}
+    <input type="hidden" name="begin_test" value="1">
+    <input type="hidden" name="fullscreen_confirmed" value="">
+    <button type="submit">Begin secure test</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

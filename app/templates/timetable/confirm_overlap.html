@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Confirm timetable conflict{% endblock %}
+{% block content %}
+<dialog class="flash warning schedule-conflict-dialog" role="alertdialog"
+        aria-labelledby="schedule-conflict-heading" open>
+  <p class="home-eyebrow">SCHEDULE CONFLICT</p>
+  <h1 id="schedule-conflict-heading">This staff member is already assigned</h1>
+  <p>The selected teacher already has a class during {{ weekday_name }} {{ entry['start_time'] }}–{{ entry['end_time'] }}.</p>
+  <ul>
+    {% for conflict in teacher_conflicts %}
+    <li>{{ conflict['class_name'] }} · {{ conflict['start_time'] }}–{{ conflict['end_time'] }}</li>
+    {% endfor %}
+  </ul>
+  <p>Schedule this additional class anyway?</p>
+  <div class="actions-bar">
+    <form method="post" action="{{ url_for('timetable.create') }}">
+      {{ csrf_field() }}
+      <input type="hidden" name="class_id" value="{{ entry['class_id'] }}">
+      <input type="hidden" name="teacher_id" value="{{ entry['teacher_id'] }}">
+      <input type="hidden" name="weekday" value="{{ entry['weekday'] }}">
+      <input type="hidden" name="start_time" value="{{ entry['start_time'] }}">
+      <input type="hidden" name="end_time" value="{{ entry['end_time'] }}">
+      <input type="hidden" name="subject" value="{{ entry['subject'] }}">
+      <input type="hidden" name="room" value="{{ entry['room'] }}">
+      <input type="hidden" name="confirm_overlap" value="1">
+      <button type="submit" class="danger">Schedule anyway</button>
+    </form>
+    <a class="button schedule-confirm-cancel" href="{{ url_for('timetable.index') }}">Cancel</a>
+  </div>
+</dialog>
+{% endblock %}

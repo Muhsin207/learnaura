@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#193b8c">
+  <title>{% block title %}{% endblock %} · Learn Aura</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=14) }}">
+  <script src="{{ url_for('static', filename='app.js', v=4) }}" defer></script>
+</head>
+<body class="app-shell {% block body_class %}{% endblock %} {{ 'login-arrival' if g.login_transition else '' }}">
+{% if g.portal_account %}
+<header class="topbar">
+  <details class="nav-menu portal-nav-menu">
+    <summary class="nav-toggle" aria-label="Toggle navigation">
+      <span class="hamburger" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span class="nav-toggle-label">Menu</span>
+    </summary>
+    <nav aria-label="{{ g.portal_account['account_type']|title }} portal navigation">
+      <a href="{{ url_for('portal.home') }}" class="{{ 'active' if request.endpoint == 'portal.home' }}">Overview</a>
+      <a href="{{ url_for('portal.notifications') }}" class="{{ 'active' if request.endpoint in ('portal.notifications', 'portal.mark_notification_read') }}">Notifications{% if unread_notifications %} <span class="notification-count">{{ unread_notifications }}</span>{% endif %}</a>
+    {% if g.portal_account['account_type'] == 'student' %}
+    <a href="{{ url_for('portal.home') }}#video-lessons">Video lessons</a>
+    <a href="{{ url_for('portal.home') }}#study-resources">Study materials</a>
+    <a href="{{ url_for('portal.quizzes') }}" class="{{ 'active' if request.endpoint in ('portal.quizzes', 'portal.take_quiz') }}">Online tests</a>
+    <a href="{{ url_for('portal.student_feedback') }}" class="{{ 'active' if request.endpoint == 'portal.student_feedback' }}">Feedback</a>
+    <a href="{{ url_for('portal.student_complaints') }}" class="{{ 'active' if request.endpoint == 'portal.student_complaints' }}">Complaints</a>
+    {% else %}
+    <a href="{{ url_for('portal.home') }}#attendance-summary">Attendance</a>
+    <a href="{{ url_for('portal.home') }}#student-results">Test results</a>
+    <a href="{{ url_for('portal.home') }}#video-lessons">Lessons</a>
+    <a href="{{ url_for('portal.home') }}#study-resources">Study materials</a>
+    {% endif %}
+    </nav>
+  </details>
+  <a class="brand" href="{{ url_for('portal.home') }}"><img class="brand-mark" src="{{ url_for('static', filename='learn-aura-mark.png') }}" alt="" aria-hidden="true">Learn Aura · {{ g.portal_account['account_type']|title }} Portal</a>
+  <div class="account">
+    <span>{{ g.portal_account['username'] }}</span>
+    <form method="post" action="{{ url_for('portal.logout') }}" class="inline">
+      {{ csrf_field() }}<button class="link" type="submit">Sign out</button>
+    </form>
+  </div>
+</header>
+{% endif %}
+{% if g.login_transition %}{% include "_login_transition.html" %}{% endif %}
+<main>
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <dialog class="flash {{ category }}" role="alertdialog" aria-label="{{ category|title }}" open>
+      <p class="flash-message">{{ message }}</p>
+      <form method="dialog"><button type="submit">Dismiss</button></form>
+    </dialog>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

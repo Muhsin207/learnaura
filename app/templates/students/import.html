@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Import students{% endblock %}
+{% block content %}
+<h1>Import students from CSV</h1>
+<section class="card">
+  <p>Upload one file to add many students at once. Required columns:
+    <code>class</code>, <code>roll_no</code>, <code>name</code>, <code>guardian_phone</code>;
+    optional: <code>guardian_name</code>.</p>
+  <ul class="muted">
+    <li>Classes that do not exist yet are created automatically.</li>
+    <li>Students already in the class (same roll number) are skipped, so re-uploading is safe.</li>
+    <li>If any row has a problem, <strong>nothing is imported</strong> and you see what to fix.</li>
+    <li>Phone numbers without a country code use the school default. In Excel, format the phone column as Text so the leading + is kept.</li>
+  </ul>
+  <p><a href="{{ url_for('students.import_template') }}">Download the template</a></p>
+  <form method="post" enctype="multipart/form-data">
+    {{ csrf_field() }}
+    <label>CSV file <input type="file" name="file" accept=".csv,text/csv" required></label>
+    <button type="submit">Import</button>
+    <a href="{{ url_for('students.index') }}">Cancel</a>
+  </form>
+</section>
+{% if result and result.error_count %}
+<section class="card errors" role="alert">
+  <h2>Nothing was imported: {{ result.error_count }} problem(s) found</h2>
+  <ul>{% for e in result.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+  {% if result.error_count > result.errors|length %}
+  <p class="muted">Showing the first {{ result.errors|length }}. Fix these and upload again to see the rest.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

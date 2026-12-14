@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Timetable{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <div><p class="home-eyebrow">CLASS SCHEDULE</p><h1>Timetable</h1></div>
+  {% if can_manage %}<span class="muted">Admin-managed teacher and class assignments</span>{% endif %}
+</header>
+
+{% if can_manage %}
+<section class="card timetable-editor" aria-labelledby="timetable-editor-heading">
+  <div class="section-heading">
+    <span class="lesson-icon" aria-hidden="true">▦</span>
+    <div><p class="form-kicker">ADMIN ONLY</p><h2 id="timetable-editor-heading">Add a timetable entry</h2></div>
+  </div>
+  {% if classes and teachers %}
+  <form method="post" action="{{ url_for('timetable.create') }}" class="timetable-form">
+    {{ csrf_field() }}
+    <label>Class
+      <select name="class_id" required>
+        <option value="">Select a class</option>
+        {% for class in classes %}<option value="{{ class['id'] }}">{{ class['name'] }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Teacher
+      <select name="teacher_id" required>
+        <option value="">Select a teacher</option>
+        {% for teacher in teachers %}<option value="{{ teacher['id'] }}">{{ teacher['full_name'] }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Day
+      <select name="weekday" required>
+        {% for weekday in weekdays %}<option value="{{ loop.index0 }}">{{ weekday }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Subject <input name="subject" maxlength="80" required></label>
+    <label>Start time <input type="time" name="start_time" required></label>
+    <label>End time <input type="time" name="end_time" required></label>
+    <label>Room <input name="room" maxlength="60"></label>
+    <button class="timetable-submit" type="submit">Add to timetable</button>
+  </form>
+  {% else %}
+  <p class="muted">Add at least one class and one active teacher before creating timetable entries.</p>
+  {% endif %}
+</section>
+{% else %}
+<p class="muted">Your allocated classes and teaching periods are shown below.</p>
+{% endif %}
+
+<section class="timetable-list" aria-labelledby="timetable-list-heading">
+  <div class="library-heading">
+    <div><p class="form-kicker">{% if can_manage %}ALL CLASSES{% else %}YOUR SCHEDULE{% endif %}</p><h2 id="timetable-list-heading">Weekly schedule</h2></div>
+    <span class="muted">{{ entries|length }} period{{ '' if entries|length == 1 else 's' }}</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Day</th><th>Time</th><th>Class</th><th>Subject</th><th>Teacher</th><th>Room</th>{% if can_manage %}<th></th>{% endif %}</tr></thead>
+      <tbody>
+      {% for entry in entries %}
+        <tr>
+          <td>{{ weekdays[entry['weekday']] }}</td>
+          <td>{{ entry['start_time'] }}–{{ entry['end_time'] }}</td>
+          <td>{{ entry['class_name'] }}</td>
+          <td>{{ entry['subject'] }}</td>
+          <td>{{ entry['teacher_name'] }}</td>
+          <td>{{ entry['room'] or '—' }}</td>
+          {% if can_manage %}
+          <td class="actions">
+            <form method="post" action="{{ url_for('timetable.delete', entry_id=entry['id']) }}" class="inline">
+              {{ csrf_field() }}<button type="submit" class="link danger-link">Remove</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+      {% else %}
+        <tr><td colspan="{{ 7 if can_manage else 6 }}" class="muted">
+          {% if can_manage %}No timetable entries yet. Add one above to assign a class to a teacher.{% else %}No classes have been allocated to you yet. Ask an administrator to add you to the timetable.{% endif %}
+        </td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

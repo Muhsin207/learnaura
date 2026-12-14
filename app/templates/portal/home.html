@@ -1,0 +1,189 @@
+{% extends "portal/base.html" %}
+{% block title %}{{ g.portal_account['account_type']|title }} learning dashboard{% endblock %}
+{% block body_class %}student-dashboard-page{% endblock %}
+{% block content %}
+<section class="student-welcome">
+  <div class="student-welcome-copy">
+    <p class="student-kicker"><span aria-hidden="true">✦</span>{% if g.portal_account['account_type'] == 'parent' %} YOUR CHILD'S LEARN AURA{% else %} YOUR LEARN AURA{% endif %}</p>
+    {% if g.portal_account['account_type'] == 'student' %}
+    <h1>Welcome back,<br><span>{{ g.portal_account['student_name'] }}!</span></h1>
+    <p>Explore your lessons, take online tests, and check your latest updates here.</p>
+    {% else %}
+    <h1>Parent overview for<br><span>{{ g.portal_account['student_name'] }}</span></h1>
+    <p>See your child's attendance, test results, and important school updates in one place.</p>
+    {% endif %}
+    <div class="student-meta">
+      <span><i aria-hidden="true">▦</i> Class {{ g.portal_account['class_name'] }}</span>
+      <span><i aria-hidden="true">#</i> Roll {{ g.portal_account['roll_no'] }}</span>
+    </div>
+    {% if g.portal_account['account_type'] == 'student' %}
+    <a class="button student-cta" href="#video-lessons"><span aria-hidden="true">▶</span> Explore my lessons <span aria-hidden="true">→</span></a>
+    {% else %}
+    <a class="button student-cta" href="#student-results">View test results <span aria-hidden="true">→</span></a>
+    {% endif %}
+  </div>
+  <div class="student-welcome-art">
+    <span class="student-orbit student-orbit-one" aria-hidden="true"></span>
+    <span class="student-orbit student-orbit-two" aria-hidden="true"></span>
+    <span class="student-art-star student-art-star-one" aria-hidden="true">✦</span>
+    <span class="student-art-star student-art-star-two" aria-hidden="true">✧</span>
+    {% if g.portal_account['student_photo_key'] %}
+    <img class="student-hero-avatar" src="{{ url_for('portal.student_photo') }}"
+         alt="Photo of {{ g.portal_account['student_name'] }}">
+    {% else %}
+    <span class="student-hero-avatar student-hero-initial" aria-hidden="true">{{ g.portal_account['student_name'][:1] }}</span>
+    {% endif %}
+    <div class="student-hero-progress">
+      <span>{{ "CHAPTERS COMPLETED" if g.portal_account['account_type'] == 'student' else "CHILD'S CHAPTERS COMPLETED" }}</span>
+      <strong>{{ student_stats['completed_lessons'] }}<small> / {{ student_stats['lesson_count'] }}</small></strong>
+      <progress value="{{ student_stats['completed_lessons'] }}" max="{{ student_stats['lesson_count'] or 1 }}" aria-label="Completed lessons"></progress>
+    </div>
+  </div>
+</section>
+
+<section class="card notification-panel portal-notification-panel" aria-labelledby="portal-notifications-title">
+  <div class="student-section-heading">
+    <div><p class="student-section-kicker">IMPORTANT UPDATES</p>
+      <h2 id="portal-notifications-title">{% if g.portal_account['account_type'] == 'parent' %}Family notifications{% else %}Your notifications{% endif %}{% if unread_notification_count %} · {{ unread_notification_count }} unread{% endif %}</h2>
+      <p>{% if g.portal_account['account_type'] == 'parent' %}Attendance and test updates for your child.{% else %}Schedule, class material, and test updates.{% endif %}</p>
+    </div>
+    <a class="button secondary" href="{{ url_for('portal.notifications') }}">View all</a>
+  </div>
+  <div class="notification-feed">
+    {% for notification in recent_notifications %}
+    <article class="notification-item {{ 'unread' if not notification['read_at'] else '' }}">
+      <div>
+        <h3>{% if not notification['read_at'] %}<span class="notification-dot" aria-label="Unread"></span>{% endif %}{{ notification['title'] }}</h3>
+        <p>{{ notification['body'] }}</p>
+        <small>{{ notification['created_at'] }}</small>
+      </div>
+      {% if notification['link'] %}<a href="{{ notification['link'] }}">Open</a>{% endif %}
+    </article>
+    {% else %}
+    <p class="muted">{% if g.portal_account['account_type'] == 'parent' %}No new attendance or test updates.{% else %}No updates yet. Your class announcements will appear here.{% endif %}</p>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="student-stat-grid" aria-label="Your learning summary">
+  <article id="attendance-summary" class="student-stat-card attendance-stat">
+    <span class="student-stat-icon" aria-hidden="true">◉</span>
+    <div><p>Attendance</p><strong>{{ student_stats['attendance_percent'] ~ '%' if student_stats['attendance_percent'] is not none else '—' }}</strong><small>{{ student_stats['attendance_sessions'] }} finalized sessions</small></div>
+  </article>
+  <article class="student-stat-card lesson-stat">
+    <span class="student-stat-icon" aria-hidden="true">▶</span>
+    <div><p>{{ 'Chapters complete' if g.portal_account['account_type'] == 'student' else "Child's lessons complete" }}</p><strong>{{ student_stats['completed_lessons'] }}<small> / {{ student_stats['lesson_count'] }}</small></strong><small>{{ student_stats['average_progress'] }}% average progress</small></div>
+  </article>
+  <article class="student-stat-card marks-stat">
+    <span class="student-stat-icon" aria-hidden="true">✧</span>
+    <div><p>Test average</p><strong>{{ student_stats['average_marks'] ~ '%' if student_stats['average_marks'] is not none else '—' }}</strong><small>{{ student_stats['published_tests'] }} published results</small></div>
+  </article>
+</section>
+
+<div class="student-dashboard-grid">
+  <div class="student-dashboard-main">
+    <section id="video-lessons" class="student-section">
+      <div class="student-section-heading">
+        <div><p class="student-section-kicker">{{ 'LEARN AT YOUR OWN PACE' if g.portal_account['account_type'] == 'student' else 'LESSONS' }}</p><h2>{{ 'My chapter lessons' if g.portal_account['account_type'] == 'student' else "Your child's lessons" }}</h2><p>{{ 'Recorded lessons and handouts from your teachers.' if g.portal_account['account_type'] == 'student' else 'Recorded lessons and handouts shared with your child.' }}</p></div>
+        <span class="student-count">{{ videos|length }} lesson{{ '' if videos|length == 1 else 's' }}</span>
+      </div>
+      <div class="student-course-grid">
+        {% for video in videos %}
+        <article class="student-course-card">
+          <div class="course-card-art course-art-{{ loop.index0 % 3 }}">
+            <span class="course-play" aria-hidden="true">▶</span>
+            <span class="course-duration">{{ video['duration_minutes'] }} min</span>
+            <span class="course-subject">{{ video['subject'] }}</span>
+          </div>
+          <div class="course-card-body">
+            <p class="course-chapter">{{ video['chapter'] }}</p>
+            <h3>{{ video['title'] }}</h3>
+            {% if video['description'] %}<p class="course-description">{{ video['description'] }}</p>{% endif %}
+            <div class="course-progress-line"><span>{{ video['progress_percent'] }}% complete</span><span>{{ 'Finished' if video['completed_at'] else 'In progress' if video['watched_seconds'] else 'Not started' }}</span></div>
+            <progress value="{{ video['progress_percent'] }}" max="100" aria-label="{{ video['chapter'] }} progress"></progress>
+            <div class="course-card-footer">
+              {% if video['pdf_filename'] %}<span class="course-pdf">▤ PDF notes</span>{% else %}<span class="muted">Video lesson</span>{% endif %}
+              <a class="button student-course-button" href="{{ url_for('portal.video_lesson', lesson_id=video['id']) }}">{{ 'Continue' if video['watched_seconds'] else 'Start lesson' }} <span aria-hidden="true">→</span></a>
+            </div>
+          </div>
+        </article>
+        {% else %}
+        <div class="student-empty-card"><span aria-hidden="true">✦</span><h3>Your next chapter is on its way</h3><p>Your teacher's recorded lessons will show up here when they're ready.</p></div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section id="study-resources" class="student-section student-resources">
+      <div class="student-section-heading">
+        <div><p class="student-section-kicker">{{ 'KEEP EXPLORING' if g.portal_account['account_type'] == 'student' else 'CLASS MATERIALS' }}</p><h2>{{ 'Study resources' if g.portal_account['account_type'] == 'student' else "Your child's study materials" }}</h2><p>{{ 'Notes and materials shared with your class.' if g.portal_account['account_type'] == 'student' else "Notes and materials shared with your child's class." }}</p></div>
+        <span class="student-count">{{ documents|length }} file{{ '' if documents|length == 1 else 's' }}</span>
+      </div>
+      <div class="resource-list">
+        {% for document in documents %}
+        <a class="resource-item" href="{{ url_for('portal.download_document', document_id=document['id']) }}">
+          <span class="resource-icon" aria-hidden="true">▤</span>
+          <span class="resource-copy"><strong>{{ document['title'] }}</strong><small>{{ document['subject'] }} · {{ document['original_filename'] }}</small></span>
+          <span class="resource-arrow" aria-hidden="true">↓</span>
+        </a>
+        {% else %}
+        <div class="student-empty-inline"><span aria-hidden="true">▤</span><p>Your teacher's study materials will be available here.</p></div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section id="student-results" class="student-section student-results">
+      <div class="student-section-heading">
+        <div><p class="student-section-kicker">{% if g.portal_account['account_type'] == 'parent' %}YOUR CHILD'S ACHIEVEMENTS{% else %}YOUR ACHIEVEMENTS{% endif %}</p><h2>{% if g.portal_account['account_type'] == 'parent' %}Test results{% else %}Recent test results{% endif %}</h2><p>{% if g.portal_account['account_type'] == 'parent' %}Results shared by your child's teachers.{% else %}Track what you've learned and how you're growing.{% endif %}</p></div>
+        <span class="student-count">{{ marks|length }} result{{ '' if marks|length == 1 else 's' }}</span>
+      </div>
+      <div class="student-table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Subject</th><th>Assessment</th><th>Score</th><th>Result</th></tr></thead>
+          <tbody>
+          {% for test in marks %}
+            <tr>
+              <td>{{ test['test_date'] }}</td><td>{{ test['subject'] }}</td><td>{{ test['title'] }}</td>
+              <td>{{ '%g'|format(test['marks']) }} / {{ '%g'|format(test['max_marks']) }}</td>
+              <td><span class="result-pill">{{ (test['marks'] * 100 / test['max_marks'])|round(1) }}%</span></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="muted">Published results will appear here after your teacher shares them.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <aside class="student-dashboard-side">
+    <section class="student-side-card progress-side-card">
+      <p class="student-section-kicker">{{ 'MY LEARNING SNAPSHOT' if g.portal_account['account_type'] == 'student' else "YOUR CHILD'S LEARNING SNAPSHOT" }}</p>
+      <h2>{{ "You're making progress" if g.portal_account['account_type'] == 'student' else g.portal_account['student_name'] ~ "'s progress" }}</h2>
+      <p>{{ 'Keep showing up for each chapter. Small steps add up.' if g.portal_account['account_type'] == 'student' else 'See lesson completion and attendance at a glance.' }}</p>
+      <div class="snapshot-value"><strong>{{ student_stats['average_progress'] }}%</strong><span>lesson progress</span></div>
+      <progress value="{{ student_stats['average_progress'] }}" max="100" aria-label="Average lesson progress"></progress>
+      <div class="snapshot-detail"><span>Completed chapters</span><strong>{{ student_stats['completed_lessons'] }} / {{ student_stats['lesson_count'] }}</strong></div>
+      {% if student_stats['attendance_percent'] is not none %}<div class="snapshot-detail"><span>Attendance</span><strong>{{ student_stats['attendance_percent'] }}%</strong></div>{% endif %}
+    </section>
+
+    <section class="student-side-card student-profile-card">
+      <p class="student-section-kicker">{{ "CHILD'S PROFILE" if g.portal_account['account_type'] == 'parent' else 'MY PROFILE' }}</p>
+      <h2>{{ "Child's details" if g.portal_account['account_type'] == 'parent' else 'Student details' }}</h2>
+      <dl>
+        <div><dt>Student</dt><dd>{{ g.portal_account['student_name'] }}</dd></div>
+        <div><dt>Class & roll</dt><dd>{{ g.portal_account['class_name'] }} · {{ g.portal_account['roll_no'] }}</dd></div>
+        <div><dt>Guardian</dt><dd>{{ g.portal_account['guardian_name'] or 'Not provided' }}</dd></div>
+        <div><dt>Guardian contact</dt><dd>{{ g.portal_account['guardian_phone'] }}</dd></div>
+      </dl>
+    </section>
+
+    {% if g.portal_account['account_type'] == 'student' %}
+    <a class="student-help-card" href="{{ url_for('portal.student_feedback') }}">
+      <span class="help-card-icon" aria-hidden="true">✧</span>
+      <span><strong>Keep your curiosity bright</strong><small>Explore lessons, take notes, and ask questions.</small></span>
+      <span class="help-card-link">Share feedback →</span>
+    </a>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

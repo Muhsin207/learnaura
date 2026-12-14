@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}New session{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>New attendance session</h1>
+  <form method="post">
+    {{ csrf_field() }}
+    <label>Class
+      <select name="class_id" required>
+        <option value="">Select…</option>
+        {% for c in classes %}<option value="{{ c['id'] }}" {{ 'selected' if c['id'] == selected_class_id }}>{{ c['name'] }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Date <input type="date" name="session_date" value="{{ today }}" max="{{ today }}" {{ 'readonly' if teacher_view }} required></label>
+    <label>Title / period <input name="title" placeholder="Full day" maxlength="80"></label>
+    <button type="submit">Create and open</button>
+    <a href="{{ url_for('attendance.index') }}">Cancel</a>
+  </form>
+</section>
+{% endblock %}

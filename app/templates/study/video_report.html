@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Lesson progress · {{ lesson['chapter'] }}{% endblock %}
+{% block content %}
+<p class="home-eyebrow"><a href="{{ url_for('study.videos') }}">VIDEO LESSONS</a> · {{ lesson['class_name'] }} · {{ lesson['subject'] }}</p>
+<div class="row report-heading">
+  <div><h1>{{ lesson['chapter'] }}</h1><p class="muted">{{ lesson['title'] }} · {{ lesson['duration_minutes'] }} minutes</p></div>
+  {% if lesson['pdf_storage_key'] %}<a class="button secondary" href="{{ url_for('study.download_lesson_pdf', lesson_id=lesson['id']) }}">Download chapter PDF</a>{% endif %}
+</div>
+{% if lesson['description'] %}<p>{{ lesson['description'] }}</p>{% endif %}
+<div class="stats lesson-report-stats">
+  <div class="stat"><span>{{ students|length }}</span>Active students</div>
+  <div class="stat"><span>{{ watched }}</span>Started watching</div>
+  <div class="stat"><span>{{ completed }}</span>Completed</div>
+  <div class="stat"><span>{{ average_progress }}%</span>Average progress</div>
+</div>
+<section class="card report-chart">
+  <div class="row"><h2>Class progress</h2><strong>{{ average_progress }}%</strong></div>
+  <progress value="{{ average_progress }}" max="100" aria-label="Average class video progress"></progress>
+  <p class="muted">Completion is recorded after a student watches at least 80% of the lesson and reaches its final 10%.</p>
+</section>
+<section class="lesson-library">
+  <div class="row"><h2>Individual student activity</h2><a href="{{ url_for('study.stream_staff_video', lesson_id=lesson['id']) }}">Preview lesson</a></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Roll</th><th>Student</th><th>Progress</th><th>Time watched</th><th>Last activity</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for student in students %}
+        <tr>
+          <td>{{ student['roll_no'] }}</td><td>{{ student['name'] }}</td>
+          <td class="progress-cell"><div class="progress-label"><span>{{ student['progress_percent'] }}%</span></div><progress value="{{ student['progress_percent'] }}" max="100" aria-label="{{ student['name'] }} video progress"></progress></td>
+          <td>{{ ((student['watched_seconds'] or 0) / 60)|round|int }} min</td>
+          <td>{{ student['updated_at'][:16].replace('T', ' ') if student['updated_at'] else 'Not watched yet' }}</td>
+          <td>{% if student['completed_at'] %}<span class="badge finalized">Completed</span>{% elif student['watched_seconds'] and student['watched_seconds'] > 0 %}<span class="badge pending">In progress</span>{% else %}<span class="badge">Not started</span>{% endif %}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="muted">No active students are enrolled in this class.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Parent messages{% endblock %}
+{% block content %}
+<h1>Message parents</h1>
+{% if manual_mode %}
+<section class="card narrow">
+  <p>Class-wide broadcasts need automatic WhatsApp delivery. Click-to-chat mode only provides
+    manual absence-alert links on finalized attendance sheets.</p>
+</section>
+{% else %}
+<section class="card narrow">
+  <form method="post">
+    {{ csrf_field() }}
+    <label>Class
+      <select name="class_id" required>
+        <option value="">Select a class…</option>
+        {% for c in classes %}<option value="{{ c['id'] }}">{{ c['name'] }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Message to parents
+      <textarea name="message" rows="5" maxlength="{{ max_length }}" required>Dear students, we have a class test tomorrow.</textarea>
+    </label>
+    <p class="muted">This sends to the guardian WhatsApp number of every active student in the selected class. Send only to parents who have agreed to receive WhatsApp messages.</p>
+    <button type="submit">Send to class</button>
+  </form>
+</section>
+{% endif %}
+
+<h2>Recent announcements</h2>
+<table>
+  <thead><tr><th>When (UTC)</th><th>Class</th><th>Message</th><th>Recipients</th><th>Delivery</th></tr></thead>
+  <tbody>
+  {% for b in broadcasts %}
+    <tr>
+      <td>{{ b['created_at'] }}</td><td>{{ b['class_name'] }}</td>
+      <td>{{ b['message'] }}</td><td>{{ b['recipient_count'] }}</td>
+      <td><a href="{{ url_for('notifications.broadcast_detail', broadcast_id=b['id']) }}">
+        {{ b['sent_count'] }} sent · {{ b['failed_count'] }} failed · {{ b['pending_count'] }} pending
+      </a></td>
+    </tr>
+  {% else %}<tr><td colspan="5" class="muted">No parent announcements yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

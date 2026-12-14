@@ -1,0 +1,39 @@
+{% extends "portal/base.html" %}
+{% block title %}{{ lesson['chapter'] }}{% endblock %}
+{% block content %}
+<p class="home-eyebrow"><a href="{{ url_for('portal.home') }}#video-lessons">MY LEARNING</a> · {{ lesson['subject'] }}</p>
+<div class="row lesson-view-heading">
+  <div><h1>{{ lesson['chapter'] }}</h1><p class="muted">{{ lesson['title'] }} · {{ lesson['duration_minutes'] }} minutes</p></div>
+  {% if lesson['pdf_storage_key'] %}<a class="button secondary" href="{{ url_for('portal.download_lesson_pdf', lesson_id=lesson['id']) }}">Open chapter PDF</a>{% endif %}
+</div>
+{% if lesson['description'] %}<p class="lesson-view-description">{{ lesson['description'] }}</p>{% endif %}
+{% if g.portal_account['account_type'] == 'student' %}
+<section class="card student-progress-card">
+  <div class="row"><div><p class="home-eyebrow">YOUR VIDEO REPORT</p><h2>{{ 'Lesson complete' if progress and progress['completed_at'] else 'Your progress' }}</h2></div><strong class="progress-number">{{ progress_percent }}%</strong></div>
+  <progress value="{{ progress_percent }}" max="100" aria-label="Your lesson progress"></progress>
+  <p class="muted">{{ ((progress['watched_seconds'] or 0) / 60)|round|int if progress else 0 }} minutes watched · Last activity: {{ progress['updated_at'][:16].replace('T', ' ') if progress else 'Not started yet' }}</p>
+</section>
+{% endif %}
+<section class="video-player-card">
+  <video class="lesson-player" controls preload="metadata"
+         data-progress-url="{{ url_for('portal.save_video_progress', lesson_id=lesson['id']) }}"
+         data-resume-seconds="{{ progress['position_seconds'] if progress and g.portal_account['account_type'] == 'student' else 0 }}"
+         data-track="{{ 'true' if g.portal_account['account_type'] == 'student' else 'false' }}">
+    <source src="{{ url_for('portal.stream_portal_video', lesson_id=lesson['id']) }}" type="{{ lesson['video_content_type'] }}">
+    Your browser does not support this video. Try opening the latest version of Chrome, Firefox, or Edge.
+  </video>
+  <p class="muted">This is a recorded lesson, not a live class. Pause and return to it anytime.</p>
+  {% if g.portal_account['account_type'] == 'student' %}<p class="watch-status muted" data-watch-status aria-live="polite"></p>{% endif %}
+</section>
+{% if g.portal_account['account_type'] == 'student' %}
+<section class="card student-notes">
+  <p class="home-eyebrow">PRIVATE TO YOU</p><h2>Your lesson notes</h2>
+  <form method="post">
+    {{ csrf_field() }}
+    <label for="lesson-note">Write notes or questions to remember</label>
+    <textarea id="lesson-note" name="note" rows="6" maxlength="5000" placeholder="Add your notes for this chapter...">{{ note['note'] if note else '' }}</textarea>
+    <div class="row"><small class="muted">Only you can see these notes. Up to 5000 characters.</small><button type="submit">Save my notes</button></div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ test['title'] }} marks{% endblock %}
+{% block content %}
+<h1>{{ test['class_name'] }} · {{ test['subject'] }} · {{ test['title'] }}</h1>
+<p class="muted">Date: {{ test['test_date'] }} · Maximum: {{ '%g'|format(test['max_marks']) }} · Status: {{ test['status']|title }}</p>
+{% if test['status'] == 'draft' %}
+<form method="post" action="{{ url_for('study.save_marks', test_id=test['id']) }}">
+  {{ csrf_field() }}
+  <table>
+    <thead><tr><th>Roll</th><th>Student</th><th>Marks / {{ '%g'|format(test['max_marks']) }}</th></tr></thead>
+    <tbody>
+    {% for student in students %}
+      <tr>
+        <td>{{ student['roll_no'] }}</td><td>{{ student['name'] }}</td>
+        <td><input type="number" name="mark_{{ student['id'] }}" min="0" max="{{ test['max_marks'] }}"
+                   step="0.01" value="{{ '' if student['marks'] is none else student['marks'] }}"
+                   aria-label="Marks for {{ student['name'] }}"></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="3" class="muted">No active students in this class.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="actions-bar">
+    <button type="submit">Save draft marks</button>
+  </div>
+</form>
+{% if students %}
+<form method="post" action="{{ url_for('study.publish_test', test_id=test['id']) }}">
+  {{ csrf_field() }}
+  <button class="secondary" type="submit" data-confirm="Publish these marks to student and parent accounts?">Publish marks</button>
+</form>
+{% endif %}
+{% else %}
+<table>
+  <thead><tr><th>Roll</th><th>Student</th><th>Marks / {{ '%g'|format(test['max_marks']) }}</th></tr></thead>
+  <tbody>
+  {% for student in students %}
+    <tr><td>{{ student['roll_no'] }}</td><td>{{ student['name'] }}</td><td>{{ '%g'|format(student['marks']) }}</td></tr>
+  {% else %}
+    <tr><td colspan="3" class="muted">No active students in this class.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

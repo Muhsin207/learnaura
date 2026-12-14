@@ -1,0 +1,18 @@
+{% extends "portal/base.html" %}
+{% block title %}Set up portal account{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Set up {{ invite['account_type'] }} account</h1>
+  <p>Linked student: {{ invite['student_name'] }}</p>
+  <form method="post">
+    {{ csrf_field() }}
+    <label>Choose a username
+      <input name="username" value="{{ form['username'] }}" minlength="3" maxlength="32" required>
+    </label>
+    <label>Choose a password <input type="password" name="password" minlength="8" required></label>
+    <label>Confirm password <input type="password" name="confirm_password" minlength="8" required></label>
+    <button type="submit">Create account</button>
+  </form>
+  <p class="muted">This one-time setup link expires {{ invite['expires_at'] }}.</p>
+</section>
+{% endblock %}

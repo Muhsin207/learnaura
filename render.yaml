@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: learn-aura
+    runtime: docker
+    plan: 0.5c-512mb
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    numInstances: 1
+    disk:
+      name: learn-aura-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_PATH
+        value: /data/attendance.sqlite3
+      - key: PORT
+        value: "8000"
+      - key: SESSION_COOKIE_SECURE
+        value: "1"
+      - key: TIMEZONE
+        value: Asia/Kolkata
+      - key: WHATSAPP_PROVIDER
+        value: click_to_chat

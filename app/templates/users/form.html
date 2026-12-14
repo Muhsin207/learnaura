@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if editing else 'Add' }} user{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ 'Edit' if editing else 'Add' }} user</h1>
+  <form method="post" enctype="multipart/form-data">
+    {{ csrf_field() }}
+    {% if editing %}
+    <p><strong>Username:</strong> {{ user['username'] }}<br><strong>Role:</strong> {{ user['role'] }}</p>
+    {% else %}
+    <label>Username <input name="username" value="{{ form.get('username', '') }}" required></label>
+    <label>Role
+      <select name="role" required>
+        {% for r in roles %}<option value="{{ r }}" {{ 'selected' if form.get('role') == r }}>{{ r }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Password (min 8 characters) <input type="password" name="password" autocomplete="new-password" required></label>
+    {% endif %}
+    <label>Full name <input name="full_name" value="{{ form.get('full_name', '') }}" maxlength="100" required></label>
+    <label>WhatsApp mobile for password recovery
+      <input name="phone" value="{{ form.get('phone', '') }}" placeholder="+919876543210" autocomplete="tel" required>
+    </label>
+    <label>Email <input type="email" name="email" value="{{ form.get('email', '') }}" maxlength="254" autocomplete="email"></label>
+    {% if editing and form.get('photo_key') %}
+    <p><img class="profile-avatar" src="{{ url_for('users.photo', user_id=user['id']) }}" alt="Current profile photo"></p>
+    <label class="checkbox-label"><input type="checkbox" name="remove_photo" value="1"> Remove current photo</label>
+    {% endif %}
+    <label>Profile photo (JPG, PNG, or WebP; up to 5 MB)
+      <input type="file" name="photo" accept="image/jpeg,image/png,image/webp">
+    </label>
+    <button type="submit">{{ 'Save changes' if editing else 'Create user' }}</button>
+    <a href="{{ url_for('users.index') }}">Cancel</a>
+  </form>
+</section>
+{% endblock %}

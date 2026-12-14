@@ -1,0 +1,342 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block body_class %}staff-dashboard-page{% endblock %}
+{% block content %}
+<section class="staff-hero">
+  <div class="staff-hero-copy">
+    <p class="home-eyebrow">LEARN AURA <span>·</span> LEARNING CENTER</p>
+    <h1>Welcome back, {{ g.user['full_name'] }}</h1>
+    <p>Your learning center at a glance. Here’s what’s happening today.</p>
+    <div class="staff-hero-actions">
+      {% if is_teacher %}
+        {% for scheduled_class in current_classes %}
+          {% if scheduled_class['session_status'] == 'finalized' %}
+          <a class="button secondary" href="{{ url_for('attendance.mark', session_id=scheduled_class['session_id']) }}">View sheet · {{ scheduled_class['class_name'] }}</a>
+          {% elif scheduled_class['session_id'] %}
+          <a class="button" href="{{ url_for('attendance.mark', session_id=scheduled_class['session_id']) }}">Take attendance · {{ scheduled_class['class_name'] }}</a>
+          {% else %}
+          <form method="post" action="{{ url_for('attendance.take_today', class_id=scheduled_class['class_id']) }}" class="inline">
+            {{ csrf_field() }}<button type="submit">Take attendance · {{ scheduled_class['class_name'] }}</button>
+          </form>
+          {% endif %}
+        {% else %}
+        <span class="staff-current-status">Now {{ current_time }} · No class scheduled</span>
+        {% endfor %}
+      {% elif can('attendance.mark') %}<a class="button" href="{{ url_for('attendance.new_session') }}"><span aria-hidden="true">＋</span> Start attendance</a>{% endif %}
+      {% if can('study.manage') %}<a class="button secondary" href="{{ url_for('study.videos') }}"><span aria-hidden="true">▶</span> Manage lessons</a>{% endif %}
+    </div>
+  </div>
+  <div class="staff-hero-art" aria-hidden="true">
+    <span class="staff-orbit staff-orbit-one"></span><span class="staff-orbit staff-orbit-two"></span>
+    <img class="staff-hero-book" src="{{ url_for('static', filename='learn-aura-mark.png') }}" alt="">
+    <span class="staff-hero-spark staff-hero-spark-one">✦</span><span class="staff-hero-spark staff-hero-spark-two">✧</span>
+  </div>
+  <div class="staff-date"><span>{{ 'CURRENT TIME' if is_teacher else 'TODAY' }}</span><strong>{{ current_time if is_teacher else today }}</strong>{% if is_teacher %}<small>{{ today }}</small>{% endif %}</div>
+</section>
+
+<div class="stats">
+  <div class="stat staff-stat students-stat"><span>{{ stats.students }}</span>Active students<small>{{ 'Across your allocated classes' if is_teacher else 'Across your learning center' }}</small></div>
+  <div class="stat staff-stat classes-stat"><span>{{ stats.classes }}</span>{{ 'Allocated classes' if is_teacher else 'Classes' }}<small>{{ 'Assigned in your timetable' if is_teacher else 'Classrooms in your center' }}</small></div>
+  <div class="stat staff-stat sessions-stat"><span>{{ stats.today_sessions }}</span>Sessions today<small>{{ 'For your classes' if is_teacher else 'Attendance sessions' }}</small></div>
+  <div class="stat staff-stat open-stat"><span>{{ stats.open_sessions }}</span>Open sessions<small>{{ 'In your allocated classes' if is_teacher else 'Awaiting finalization' }}</small></div>
+  {% if can('study.manage') %}<div class="stat staff-stat lessons-stat"><span>{{ video_stats['lessons'] }}</span>Chapter lessons<small>{{ video_stats['started'] }} student views started</small></div>{% endif %}
+  {% if stats.failed_messages is not none %}
+  <div class="stat {{ 'alert' if stats.failed_messages else '' }}"><span>{{ stats.failed_messages }}</span>WhatsApp messages awaiting delivery</div>
+  {% endif %}
+</div>
+<section class="card notification-panel" aria-labelledby="staff-notifications-title">
+  <div class="dashboard-section-heading">
+    <div><p class="home-eyebrow">UPDATES</p><h2 id="staff-notifications-title">Notifications{% if unread_notifications %} · {{ unread_notifications }} unread{% endif %}</h2></div>
+    {% if can('notifications.in_app') %}<a class="button secondary" href="{{ url_for('notifications.in_app_center') }}">Open notifications</a>{% endif %}
+  </div>
+  {% if recent_notifications %}
+  <div class="notification-feed">
+    {% for notification in recent_notifications %}
+    <article class="notification-item {{ 'unread' if not notification['read_at'] else '' }}">
+      <div>
+        <h3>{% if not notification['read_at'] %}<span class="notification-dot" aria-label="Unread"></span>{% endif %}{{ notification['title'] }}</h3>
+        <p>{{ notification['body'] }}</p>
+        <small>{{ notification['created_at'] }}</small>
+      </div>
+      {% if notification['link'] %}<a href="{{ notification['link'] }}">Open</a>{% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">No updates yet. Schedule changes and new class materials will appear here.</p>
+  {% endif %}
+</section>
+{% if is_teacher %}
+<section class="card teacher-timetable" aria-labelledby="teacher-timetable-heading">
+  <div class="dashboard-section-heading">
+    <div><p class="home-eyebrow">SCHEDULED FOR TODAY · NOW {{ current_time }}</p><h2 id="teacher-timetable-heading">Today's classes</h2></div>
+    <div class="teacher-timetable-actions">
+      <a href="{{ url_for('timetable.index') }}">View full timetable <span aria-hidden="true">→</span></a>
+      <a class="button" href="{{ url_for('attendance.index') }}">Take attendance</a>
+    </div>
+  </div>
+  {% if today_classes %}
+  <div class="teacher-timetable-list">
+    {% for period in today_classes %}
+    <div class="teacher-timetable-entry">
+      <strong class="teacher-timetable-time">{{ period['periods'] }}</strong>
+      <span>{{ period['class_name'] }}</span>
+      <span>{{ period['subjects'] }}</span>
+      <span class="muted">{{ period['rooms'] or 'Room not set' }}</span>
+      {% if period['session_status'] == 'finalized' %}
+      <a class="button secondary" href="{{ url_for('attendance.mark', session_id=period['session_id']) }}">View sheet</a>
+      {% elif period['class_id'] in current_class_ids and period['session_id'] %}
+      <a class="button" href="{{ url_for('attendance.mark', session_id=period['session_id']) }}">Take attendance</a>
+      {% elif period['class_id'] in current_class_ids %}
+      <form method="post" action="{{ url_for('attendance.take_today', class_id=period['class_id']) }}" class="inline">
+        {{ csrf_field() }}
+        <button type="submit">Take attendance</button>
+      </form>
+      {% else %}
+      <span class="muted">Not scheduled now</span>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">No classes are scheduled for today. Ask an administrator to add today's classes to your timetable.</p>
+  {% endif %}
+</section>
+{% endif %}
+<div class="actions-bar">
+  {% if not can('attendance.mark') and can('attendance.view') %}<a class="button" href="{{ url_for('attendance.index') }}">View attendance</a>{% endif %}
+  {% if can('attendance.view') %}<a class="button secondary" href="{{ url_for('reports.index') }}">View reports</a>{% endif %}
+  {% if stats.failed_messages %}<a class="button secondary" href="{{ url_for('notifications.index') }}">Review WhatsApp log</a>{% endif %}
+</div>
+
+<section class="class-overview">
+  <div class="dashboard-section-heading"><div><p class="home-eyebrow">YOUR CLASSROOMS</p><h2>Class overview</h2></div><span class="muted">{{ class_overview|length }} class{{ '' if class_overview|length == 1 else 'es' }}</span></div>
+  <div class="class-overview-grid">
+    {% set visible_classes = class_overview if is_teacher else class_overview[:4] %}
+    {% for class in visible_classes %}
+    <article class="class-overview-card">
+      <div class="class-card-mark" aria-hidden="true">{{ class['name'][:1] }}</div>
+      <div class="class-card-name"><h3>{{ class['name'] }}</h3><span>{{ class['student_count'] }} active student{{ '' if class['student_count'] == 1 else 's' }}</span></div>
+      <div class="class-card-lessons"><strong>{{ class['lesson_count'] }}</strong><span>chapters</span></div>
+      <a href="{{ url_for('students.index') }}?class_id={{ class['id'] }}" aria-label="View students in {{ class['name'] }}">View class <span aria-hidden="true">→</span></a>
+    </article>
+    {% else %}
+    <div class="class-overview-empty"><span aria-hidden="true">✦</span><p>{% if is_teacher %}No allocated classes yet. Ask an administrator to add your classes to the timetable.{% else %}No classes added yet. Create a class to get started.{% endif %}</p></div>
+    {% endfor %}
+    {% if class_overview|length > 4 and not is_teacher %}
+    <a class="class-overview-more" href="{{ url_for('students.index') }}">
+      <span aria-hidden="true">＋</span><strong>View all {{ class_overview|length }} classes</strong><small>Explore every class and student</small>
+    </a>
+    {% endif %}
+  </div>
+</section>
+
+<section aria-labelledby="quick-access-heading">
+  <h2 id="quick-access-heading">Quick access</h2>
+  <div class="home-links">
+    {% if can('attendance.view') %}
+    <a class="home-link" href="{{ url_for('attendance.index') }}">
+      <span class="home-link-kicker">ATTENDANCE</span>
+      <strong>Attendance sessions</strong>
+      <span class="home-link-copy">{{ 'Take attendance during your scheduled class.' if is_teacher else 'Review sessions or create an attendance session.' }}</span>
+      <span class="home-link-action">Open attendance</span>
+    </a>
+    {% endif %}
+    {% if can('students.view') %}
+    <a class="home-link" href="{{ url_for('students.index') }}">
+      <span class="home-link-kicker">STUDENTS</span>
+      <strong>Student records</strong>
+      <span class="home-link-copy">Find students and view their details.</span>
+      <span class="home-link-action">View students</span>
+    </a>
+    {% endif %}
+    {% if can('students.manage') %}
+    <a class="home-link" href="{{ url_for('students.classes') }}">
+      <span class="home-link-kicker">CLASSES</span>
+      <strong>Class list</strong>
+      <span class="home-link-copy">Review and manage the school's classes.</span>
+      <span class="home-link-action">View classes</span>
+    </a>
+    {% endif %}
+    {% if can('study.manage') %}
+    <a class="home-link" href="{{ url_for('study.documents') }}">
+      <span class="home-link-kicker">LEARNING</span>
+      <strong>Study materials</strong>
+      <span class="home-link-copy">Upload and organize class documents.</span>
+      <span class="home-link-action">Open materials</span>
+    </a>
+    <a class="home-link" href="{{ url_for('study.videos') }}">
+      <span class="home-link-kicker">CHAPTER LEARNING</span>
+      <strong>On-demand video lessons</strong>
+      <span class="home-link-copy">Upload class recordings and PDFs, then follow each student's progress.</span>
+      <span class="home-link-action">Manage video lessons</span>
+    </a>
+    {% endif %}
+    {% if can('marks.manage') %}
+    <a class="home-link" href="{{ url_for('study.tests') }}">
+      <span class="home-link-kicker">ASSESSMENTS</span>
+      <strong>Class tests</strong>
+      <span class="home-link-copy">Enter marks and publish test results.</span>
+      <span class="home-link-action">View class tests</span>
+    </a>
+    <a class="home-link" href="{{ url_for('study.online_tests') }}">
+      <span class="home-link-kicker">ONLINE ASSESSMENTS</span>
+      <strong>Online tests</strong>
+      <span class="home-link-copy">Create class quizzes and review student attempts.</span>
+      <span class="home-link-action">Manage online tests</span>
+    </a>
+    {% endif %}
+    {% if can('portal.manage') %}
+    <a class="home-link" href="{{ url_for('portal.manage') }}">
+      <span class="home-link-kicker">FAMILY PORTAL</span>
+      <strong>Portal access</strong>
+      <span class="home-link-copy">Send student and parent account invitations.</span>
+      <span class="home-link-action">Manage access</span>
+    </a>
+    {% endif %}
+    {% if can('attendance.view') %}
+    <a class="home-link" href="{{ url_for('reports.index') }}">
+      <span class="home-link-kicker">INSIGHTS</span>
+      <strong>Attendance reports</strong>
+      <span class="home-link-copy">Review attendance summaries and export reports.</span>
+      <span class="home-link-action">View reports</span>
+    </a>
+    {% endif %}
+    {% if can('notifications.view') %}
+    <a class="home-link" href="{{ url_for('notifications.index') }}">
+      <span class="home-link-kicker">MESSAGES</span>
+      <strong>WhatsApp log</strong>
+      <span class="home-link-copy">Check message delivery and retry failures.</span>
+      <span class="home-link-action">View message log</span>
+    </a>
+    {% endif %}
+    {% if can('feedback.manage') %}
+    <a class="home-link" href="{{ url_for('feedback.index') }}">
+      <span class="home-link-kicker">STUDENT VOICE</span>
+      <strong>Feedback questions</strong>
+      <span class="home-link-copy">Ask students about their school experience.</span>
+      <span class="home-link-action">Manage feedback</span>
+    </a>
+    {% endif %}
+    {% if can('complaints.view') %}
+    <a class="home-link" href="{{ url_for('complaints.index') }}">
+      <span class="home-link-kicker">ADMINISTRATION</span>
+      <strong>Student complaints</strong>
+      <span class="home-link-copy">Privately review and follow up on student concerns.</span>
+      <span class="home-link-action">{{ stats.open_complaints }} open complaint(s)</span>
+    </a>
+    {% endif %}
+    {% if can('users.manage') %}
+    <a class="home-link" href="{{ url_for('users.index') }}">
+      <span class="home-link-kicker">ADMINISTRATION</span>
+      <strong>User accounts</strong>
+      <span class="home-link-copy">Manage staff accounts and access.</span>
+      <span class="home-link-action">Manage users</span>
+    </a>
+    {% endif %}
+  </div>
+</section>
+
+<section class="dashboard-panels">
+  <article class="card attendance-chart">
+    <h2>Today's finalized attendance</h2>
+    {% set chart_total = attendance_chart.attended + attendance_chart.absent %}
+    {% if chart_total %}
+    <div class="chart-row">
+      <div class="row"><span>Present or late</span><strong>{{ attendance_chart.attended }}</strong></div>
+      <progress value="{{ attendance_chart.attended_percent }}" max="100"
+                aria-label="Present or late: {{ attendance_chart.attended }} attendance marks"></progress>
+    </div>
+    <div class="chart-row">
+      <div class="row"><span>Absent</span><strong>{{ attendance_chart.absent }}</strong></div>
+      <progress class="absent-progress" value="{{ attendance_chart.absent_percent }}" max="100"
+                aria-label="Absent: {{ attendance_chart.absent }} attendance marks"></progress>
+    </div>
+    <p class="muted">Based on {{ chart_total }} marks in finalized sessions today.</p>
+    {% else %}
+    <p class="muted">No finalized attendance sessions today yet.</p>
+    {% endif %}
+  </article>
+  {% if can('study.manage') %}
+  <article class="card lesson-analytics">
+    <div class="dashboard-section-heading"><div><p class="home-eyebrow">LEARNING STUDIO</p><h2>Chapter engagement</h2></div><a href="{{ url_for('study.videos') }}">View lessons <span aria-hidden="true">→</span></a></div>
+    <div class="learning-big-number">{{ video_stats['average_progress'] }}<span>%</span></div>
+    <p class="muted">Average progress on lessons students have started.</p>
+    <div class="engagement-row"><span>Lessons published</span><strong>{{ video_stats['lessons'] }}</strong></div>
+    <div class="engagement-row"><span>Student lesson views</span><strong>{{ video_stats['started'] }}</strong></div>
+    <div class="engagement-row"><span>Completed lessons</span><strong>{{ video_stats['completed'] }}</strong></div>
+    <progress value="{{ video_stats['average_progress'] }}" max="100" aria-label="Average video lesson progress"></progress>
+  </article>
+  {% endif %}
+  {% if can('users.manage') %}
+  <article class="card teacher-directory">
+    <div class="row"><h2>Teacher directory</h2><a href="{{ url_for('users.index') }}">Manage staff</a></div>
+    <div class="teacher-cards">
+      {% for teacher in teachers %}
+      <div class="teacher-card">
+        {% if teacher['photo_key'] %}
+        <img class="profile-avatar" src="{{ url_for('users.photo', user_id=teacher['id']) }}" alt="">
+        {% else %}
+        <span class="profile-avatar avatar-initial" aria-hidden="true">{{ teacher['full_name'][:1] }}</span>
+        {% endif %}
+        <div>
+          <strong>{{ teacher['full_name'] }}</strong>
+          <span>{{ teacher['phone'] or 'Mobile not set' }}</span>
+          <span>{{ teacher['email'] or 'Email not set' }}</span>
+        </div>
+        <a href="{{ url_for('users.edit', user_id=teacher['id']) }}">Edit profile</a>
+      </div>
+      {% else %}
+      <p class="muted">No active teacher accounts yet.</p>
+      {% endfor %}
+    </div>
+  </article>
+  {% endif %}
+</section>
+
+{% if can('attendance.view') %}
+<section aria-labelledby="today-sessions-heading">
+  <h2 id="today-sessions-heading">Today's sessions</h2>
+  <table>
+    <thead><tr><th>Class</th><th>Title</th><th>Present</th><th>Late</th><th>Absent</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for s in today_sessions %}
+      <tr>
+        <td>{{ s['class_name'] }}</td><td>{{ s['title'] }}</td>
+        <td>{{ s['present_count'] }}</td><td>{{ s['late_count'] }}</td><td>{{ s['absent_count'] }}</td>
+        <td><span class="badge {{ s['status'] }}">{{ s['status'] }}</span></td>
+        <td><a href="{{ url_for('attendance.mark', session_id=s['id']) }}">{{ 'View' if s['status'] == 'finalized' else 'Continue' }}</a></td>
+      </tr>
+    {% else %}<tr><td colspan="7" class="muted">No sessions started today.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% if is_admin %}
+<section class="card end-of-day-attendance" aria-labelledby="end-of-day-heading">
+  <div class="dashboard-section-heading">
+    <div><p class="home-eyebrow">END OF DAY</p><h2 id="end-of-day-heading">Finalize attendance &amp; notify teachers</h2></div>
+  </div>
+  {% if not day_schedule_end %}
+  <p class="muted">There are no timetable classes scheduled for today.</p>
+  {% elif not day_schedule_over %}
+  <p class="muted">Available after the last scheduled class ends at {{ day_schedule_end }}.</p>
+  {% elif config['WHATSAPP_PROVIDER'] != 'cloud_api' or not config['WHATSAPP_TEACHER_DAILY_TEMPLATE_NAME'] %}
+  <p class="muted">Configure the WhatsApp Cloud API and an approved teacher daily-summary template to send reports automatically.</p>
+  {% else %}
+  <p class="muted">This finalizes all still-open attendance sheets for today. Any unmarked students will be marked absent, and a summary will be sent to each scheduled teacher's personal WhatsApp number.</p>
+  <form method="post" action="{{ url_for('attendance.finalize_day') }}">
+    {{ csrf_field() }}
+    <button class="whatsapp-action" type="submit"
+            data-confirm="Finalize every open attendance sheet for today? Unmarked students will be marked absent. Individual absent-student alerts and a daily summary will be sent to teachers by WhatsApp. This cannot be undone.">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M20.2 11.7a8.1 8.1 0 0 1-12 7.1l-4.1 1.1 1.1-4a8.1 8.1 0 1 1 15-4.2Z"/>
+        <path d="M8.2 7.5c-.3.4-.7 1-.7 1.7 0 1.2.9 2.5 1.1 2.7.2.2 1.8 2.8 4.4 3.8 2.1.8 2.6.6 3.1.5.5-.1 1.6-.7 1.8-1.3.2-.6.2-1.1.1-1.2-.1-.1-.3-.2-.7-.4l-1.7-.8c-.2-.1-.4-.1-.5.2-.2.3-.6.8-.8 1-.1.2-.3.2-.6.1-.3-.1-1.2-.4-2.2-1.3-.8-.7-1.3-1.6-1.5-1.9-.2-.3 0-.4.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.8-1.9c-.2-.5-.4-.5-.6-.5h-.5c-.2 0-.5.1-.7.4Z"/>
+      </svg>
+      Finalize day &amp; WhatsApp teachers
+    </button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

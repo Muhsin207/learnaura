@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="row">
+  <div><h1>Notifications</h1><p class="muted">{{ unread }} unread update{{ '' if unread == 1 else 's' }}</p></div>
+  {% if can_configure %}<a class="button secondary" href="{{ url_for('notifications.preferences') }}">Notification settings</a>{% endif %}
+</div>
+
+<section class="card">
+  <h2>Send a class notification</h2>
+  <p class="muted">Share an in-app update with students, teachers, or both. Parents only receive attendance and test updates.</p>
+  {% if classes %}
+  <form method="post">
+    {{ csrf_field() }}
+    <label>Class
+      <select name="class_id" required>
+        <option value="">Select a class</option>
+        {% for class in classes %}<option value="{{ class['id'] }}">{{ class['name'] }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Title <input name="title" maxlength="100" required></label>
+    <label>Message <textarea name="body" maxlength="1000" rows="3" required></textarea></label>
+    <label>Send to
+      <select name="audience" required>
+        <option value="students">Students</option>
+        <option value="teachers">Teachers assigned to this class</option>
+        <option value="both">Students and assigned teachers</option>
+      </select>
+    </label>
+    <button type="submit">Send notification</button>
+  </form>
+  {% else %}
+  <p class="muted">No assigned classes are available for notifications.</p>
+  {% endif %}
+</section>
+
+<section class="notification-feed" aria-labelledby="staff-notifications-heading">
+  <h2 id="staff-notifications-heading">Your recent updates</h2>
+  {% for notification in rows %}
+  <article class="notification-item {{ 'unread' if not notification['read_at'] else '' }}">
+    <div>
+      <h3>{% if not notification['read_at'] %}<span class="notification-dot" aria-label="Unread"></span>{% endif %}{{ notification['title'] }}</h3>
+      <p>{{ notification['body'] }}</p>
+      <small>{{ notification['created_at'] }}</small>
+      {% if notification['link'] %}<p><a href="{{ notification['link'] }}">Open related page</a></p>{% endif %}
+    </div>
+    {% if not notification['read_at'] %}
+    <form method="post" action="{{ url_for('notifications.mark_in_app_read', notification_id=notification['id']) }}">
+      {{ csrf_field() }}<button class="secondary" type="submit">Mark read</button>
+    </form>
+    {% endif %}
+  </article>
+  {% else %}
+  <p class="muted">You’re all caught up. New class and schedule updates will appear here.</p>
+  {% endfor %}
+</section>
+{% endblock %}

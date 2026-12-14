@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}{{ quiz['title'] }} · Online tests{% endblock %}
+{% block content %}
+<div class="row">
+  <div>
+    <p class="muted">{{ quiz['class_name'] }} · {{ quiz['subject'] }} · {{ quiz['status']|title }}</p>
+    <h1>{{ quiz['title'] }}</h1>
+  </div>
+  <a class="button secondary" href="{{ url_for('study.online_tests') }}">All online tests</a>
+</div>
+{% if quiz['instructions'] %}<p>{{ quiz['instructions'] }}</p>{% endif %}
+
+{% if quiz['status'] == 'draft' %}
+<section class="card">
+  <h2>Add a multiple-choice question</h2>
+  <form method="post" action="{{ url_for('study.add_online_test_question', quiz_id=quiz['id']) }}">
+    {{ csrf_field() }}
+    <label>Question <textarea name="prompt" maxlength="1000" rows="3" required></textarea></label>
+    <label>Option A <input name="option_a" maxlength="300" required></label>
+    <label>Option B <input name="option_b" maxlength="300" required></label>
+    <label>Option C <input name="option_c" maxlength="300" required></label>
+    <label>Option D <input name="option_d" maxlength="300" required></label>
+    <label>Correct option
+      <select name="correct_option" required>
+        <option value="">Select the correct option</option>
+        <option value="A">A</option><option value="B">B</option>
+        <option value="C">C</option><option value="D">D</option>
+      </select>
+    </label>
+    <label>Points <input type="number" name="points" min="1" max="100" value="1" required></label>
+    <button type="submit">Add question</button>
+  </form>
+</section>
+{% endif %}
+<p class="muted">Scheduled: {{ quiz['starts_at']|replace('T', ' ') }} · {{ quiz['duration_minutes'] }} minutes · Fullscreen/tab monitoring enabled</p>
+
+<section class="card">
+  <h2>Questions ({{ questions|length }})</h2>
+  {% for question in questions %}
+  <article>
+    <h3>{{ loop.index }}. {{ question['prompt'] }} <small>({{ question['points'] }} point{{ '' if question['points'] == 1 else 's' }})</small></h3>
+    <ol type="A">
+      <li>{{ question['option_a'] }}</li><li>{{ question['option_b'] }}</li>
+      <li>{{ question['option_c'] }}</li><li>{{ question['option_d'] }}</li>
+    </ol>
+    <p class="muted">Correct option: {{ question['correct_option'] }}</p>
+  </article>
+  {% else %}
+  <p class="muted">Add at least one question before publishing.</p>
+  {% endfor %}
+</section>
+
+{% if quiz['status'] == 'draft' %}
+<form method="post" action="{{ url_for('study.publish_online_test', quiz_id=quiz['id']) }}">
+  {{ csrf_field() }}
+  <button type="submit" {% if not questions %}disabled{% endif %}>Publish to students</button>
+</form>
+{% else %}
+<section class="card">
+  <h2>Student results ({{ attempts|length }})</h2>
+  <table>
+    <thead><tr><th>Roll</th><th>Student</th><th>Score</th><th>Status</th><th>Submitted</th></tr></thead>
+    <tbody>
+    {% for attempt in attempts %}
+      <tr>
+        <td>{{ attempt['roll_no'] }}</td><td>{{ attempt['name'] }}</td>
+        <td>{{ attempt['score'] }} / {{ attempt['max_score'] }}</td>
+        <td>{{ attempt['status']|replace('_', ' ')|title }}</td>
+        <td>{{ attempt['submitted_at'] }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted">No students have started this test yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}

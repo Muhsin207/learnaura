@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Portal access{% endblock %}
+{% block content %}
+<h1>Student and parent portal access</h1>
+<p class="muted">Each one-time invitation is sent to the student's guardian WhatsApp number.
+  Students and parents receive separate accounts linked to the same student.</p>
+<p class="portal-signin-links">
+  <a href="{{ url_for('portal.student_login') }}">Student portal sign-in link</a>
+  <span aria-hidden="true">·</span>
+  <a href="{{ url_for('portal.parent_login') }}">Parent portal sign-in link</a>
+</p>
+<table>
+  <thead><tr><th>Class</th><th>Roll</th><th>Student</th><th>Guardian WhatsApp</th><th>Student account</th><th>Parent account</th><th>Invite</th></tr></thead>
+  <tbody>
+  {% for student in students %}
+    <tr>
+      <td>{{ student['class_name'] }}</td><td>{{ student['roll_no'] }}</td><td>{{ student['name'] }}</td>
+      <td>{{ student['guardian_phone'] }}</td>
+      <td>{{ student['student_username'] or 'Not activated' }}</td>
+      <td>{{ student['parent_username'] or 'Not activated' }}</td>
+      <td class="actions">
+        <form method="post" action="{{ url_for('portal.send_invite', student_id=student['id']) }}" class="inline">
+          {{ csrf_field() }}<input type="hidden" name="account_type" value="student">
+          <button class="link" type="submit">Invite student</button>
+        </form>
+        <form method="post" action="{{ url_for('portal.send_invite', student_id=student['id']) }}" class="inline">
+          {{ csrf_field() }}<input type="hidden" name="account_type" value="parent">
+          <button class="link" type="submit">Invite parent</button>
+        </form>
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="muted">No active students.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

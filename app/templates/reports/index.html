@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="row">
+  <h1>Attendance report <small>{{ start }} to {{ end }}</small></h1>
+  <span class="actions-bar no-print">
+    <a class="button secondary" href="{{ url_for('reports.index', start=start, end=end, class_id=class_id or '', export='csv') }}">Export CSV</a>
+    <button type="button" class="secondary" data-print>Print</button>
+  </span>
+</div>
+<form method="get" class="filters no-print">
+  <select name="class_id" aria-label="Class">
+    <option value="">All classes</option>
+    {% for c in classes %}<option value="{{ c['id'] }}" {{ 'selected' if class_id == c['id'] }}>{{ c['name'] }}</option>{% endfor %}
+  </select>
+  <input type="date" name="start" value="{{ start }}" aria-label="From">
+  <input type="date" name="end" value="{{ end }}" aria-label="To">
+  <button type="submit">Show report</button>
+</form>
+<p class="muted">Only finalized sessions are counted. Late counts as attended. Students below {{ low|int }}% are highlighted.</p>
+<div class="stats">
+  <div class="stat"><span>{{ summary.percent ~ '%' if summary.percent is not none else '—' }}</span>Overall attendance</div>
+  <div class="stat"><span>{{ summary.students }}</span>Students</div>
+  <div class="stat"><span>{{ summary.late }}</span>Late marks</div>
+  <div class="stat {{ 'alert' if summary.absent else '' }}"><span>{{ summary.absent }}</span>Absences</div>
+</div>
+<table>
+  <thead><tr><th>Class</th><th>Roll</th><th>Name</th><th>Present</th><th>Late</th><th>Absent</th><th>Sessions</th><th>Attendance</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td>{{ r.class_name }}</td><td>{{ r.roll_no }}</td><td>{{ r.name }}</td>
+      <td>{{ r.present }}</td><td>{{ r.late }}</td><td>{{ r.absent }}</td><td>{{ r.total }}</td>
+      <td><span class="badge {{ 'failed' if r.percent < low else 'sent' }}">{{ r.percent }}%</span></td>
+    </tr>
+  {% else %}
+    <tr><td colspan="8" class="muted">No finalized sessions in this period.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

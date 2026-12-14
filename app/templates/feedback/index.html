@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Student feedback{% endblock %}
+{% block content %}
+<h1>Student feedback</h1>
+<p class="muted">Create questions for students. Parent accounts cannot access feedback.</p>
+<section class="card">
+  <h2>Ask a question</h2>
+  <form method="post">
+    {{ csrf_field() }}
+    <label>Question
+      <textarea name="question" rows="3" maxlength="500" required></textarea>
+    </label>
+    <label>Audience
+      <select name="class_id">
+        <option value="">All active students</option>
+        {% for class in classes %}<option value="{{ class['id'] }}">{{ class['name'] }}</option>{% endfor %}
+      </select>
+    </label>
+    <button type="submit">Publish question</button>
+  </form>
+</section>
+<h2>Questions</h2>
+<div class="stack">
+{% for question in questions %}
+  <article class="card">
+    <div class="row">
+      <h3>{{ question['question'] }}</h3>
+      <span class="badge {{ 'sent' if question['is_active'] else 'failed' }}">{{ 'Open' if question['is_active'] else 'Closed' }}</span>
+    </div>
+    <p class="muted">{{ question['class_name'] or 'All classes' }} · Asked by {{ question['author'] }} · {{ question['created_at'] }}</p>
+    {% if can('feedback.responses') %}
+    <p><a href="{{ url_for('feedback.responses', question_id=question['id']) }}">Review {{ question['response_count'] }} student response(s)</a></p>
+    {% endif %}
+    {% if question['is_active'] and (g.user['role'] == 'admin' or question['created_by'] == g.user['id']) %}
+    <form method="post" action="{{ url_for('feedback.close', question_id=question['id']) }}" class="inline">
+      {{ csrf_field() }}
+      <button class="secondary" type="submit">Close question</button>
+    </form>
+    {% endif %}
+  </article>
+{% else %}
+  <p class="muted">No feedback questions yet.</p>
+{% endfor %}
+</div>
+{% endblock %}

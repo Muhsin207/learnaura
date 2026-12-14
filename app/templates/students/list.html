@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Students{% endblock %}
+{% block content %}
+<div class="row">
+  <h1>Students</h1>
+  {% if can('students.add') or can('students.manage') %}
+  <span class="actions-bar">
+    {% if can('students.manage') %}<a class="button secondary" href="{{ url_for('students.import_csv') }}">Import CSV</a>{% endif %}
+    {% if can('students.add') %}<a class="button" href="{{ url_for('students.create') }}">Add student</a>{% endif %}
+  </span>
+  {% endif %}
+</div>
+<form method="get" class="filters">
+  <select name="class_id">
+    <option value="">All classes</option>
+    {% for c in classes %}<option value="{{ c['id'] }}" {{ 'selected' if class_id == c['id'] }}>{{ c['name'] }}</option>{% endfor %}
+  </select>
+  <input name="q" value="{{ q }}" placeholder="Search name or roll no.">
+  <button type="submit">Filter</button>
+</form>
+<table>
+  <thead><tr><th>Photo</th><th>Roll</th><th>Name</th><th>Class</th>
+    {% if can('students.manage') %}<th>Student mobile</th><th>Student email</th>{% endif %}
+    <th>Guardian</th><th>WhatsApp</th><th>Status</th>{% if can('students.manage') %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for s in students %}
+    <tr class="{{ '' if s['is_active'] else 'inactive' }}">
+      <td>
+        {% if s['photo_key'] %}<img class="table-avatar" src="{{ url_for('students.photo', student_id=s['id']) }}" alt="">
+        {% else %}<span class="table-avatar avatar-initial" aria-hidden="true">{{ s['name'][:1] }}</span>{% endif %}
+      </td>
+      <td>{{ s['roll_no'] }}</td><td>{{ s['name'] }}</td><td>{{ s['class_name'] }}</td>
+      {% if can('students.manage') %}<td>{{ s['phone'] or 'Not set' }}</td><td>{{ s['email'] or 'Not set' }}</td>{% endif %}
+      <td>{{ s['guardian_name'] or '—' }}</td><td>{{ s['guardian_phone'] }}</td>
+      <td>{{ 'Active' if s['is_active'] else 'Inactive' }}</td>
+      {% if can('students.manage') %}
+      <td class="actions">
+        <a href="{{ url_for('students.edit', student_id=s['id']) }}">Edit</a>
+        <form method="post" action="{{ url_for('students.toggle', student_id=s['id']) }}" class="inline">
+          {{ csrf_field() }}<button class="link" type="submit">{{ 'Deactivate' if s['is_active'] else 'Activate' }}</button>
+        </form>
+      </td>
+      {% endif %}
+    </tr>
+  {% else %}
+    <tr><td colspan="{{ 10 if can('students.manage') else 7 }}" class="muted">No students found.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

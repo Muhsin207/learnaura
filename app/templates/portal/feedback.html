@@ -1,0 +1,23 @@
+{% extends "portal/base.html" %}
+{% block title %}Student feedback{% endblock %}
+{% block content %}
+<h1>Feedback</h1>
+<p class="muted">Answer questions from your school or tutor. Your response is shared with the school administration.</p>
+<div class="stack">
+{% for question in questions %}
+  <section class="card">
+    <h2>{{ question['question'] }}</h2>
+    <form method="post">
+      {{ csrf_field() }}
+      <input type="hidden" name="question_id" value="{{ question['id'] }}">
+      <label>Your response
+        <textarea name="response" rows="4" maxlength="5000" required>{{ question['response'] or '' }}</textarea>
+      </label>
+      <button type="submit">{{ 'Update response' if question['response'] else 'Send response' }}</button>
+    </form>
+  </section>
+{% else %}
+  <p class="muted">There are no open feedback questions right now.</p>
+{% endfor %}
+</div>
+{% endblock %}

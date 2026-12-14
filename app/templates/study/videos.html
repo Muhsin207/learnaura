@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Chapter video lessons{% endblock %}
+{% block content %}
+<header class="learning-hero">
+  <div class="learning-hero-copy">
+    <span class="learning-kicker"><span aria-hidden="true">✦</span> LEARN AURA LEARNING STUDIO</span>
+    <h1>Big ideas,<br><span>one chapter at a time.</span></h1>
+    <p>Turn your classroom knowledge into recordings students can revisit anytime, with notes and progress built in.</p>
+    <div class="learning-hero-tags"><span><span aria-hidden="true">▶</span> On-demand videos</span><span><span aria-hidden="true">✎</span> Chapter notes & PDFs</span></div>
+  </div>
+  <div class="learning-hero-art" aria-hidden="true">
+    <span class="hero-orbit hero-orbit-one"></span><span class="hero-orbit hero-orbit-two"></span>
+    <span class="hero-spark hero-spark-one">✦</span><span class="hero-spark hero-spark-two">✧</span>
+    <span class="hero-play">▶</span><span class="hero-art-label">LEARN<br>AT YOUR PACE</span>
+  </div>
+</header>
+
+<section class="card lesson-upload">
+  <div class="section-heading">
+    <span class="lesson-icon" aria-hidden="true">▶</span>
+    <div><p class="form-kicker">CREATE YOUR NEXT LESSON</p><h2>Publish a lesson</h2><p class="muted">Recorded MP4 or WebM, up to {{ (config.STUDY_VIDEO_MAX_BYTES / (1024 * 1024 * 1024))|round(1) }} GB. Add an optional chapter PDF.</p></div>
+  </div>
+  <form method="post" enctype="multipart/form-data" class="lesson-form">
+    {{ csrf_field() }}
+    <label>Class
+      <select name="class_id" required>
+        <option value="">Select a class</option>
+        {% for c in classes %}<option value="{{ c['id'] }}">{{ c['name'] }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Subject <input name="subject" maxlength="80" placeholder="e.g. Mathematics" required></label>
+    <label>Chapter <input name="chapter" maxlength="120" placeholder="e.g. Chapter 4 · Fractions" required></label>
+    <label>Lesson title <input name="title" maxlength="160" placeholder="e.g. Adding unlike fractions" required></label>
+    <label>Video length (minutes)
+      <input type="number" name="duration_minutes" min="1" max="180" value="60" required>
+    </label>
+    <label class="lesson-description">Short description
+      <textarea name="description" rows="3" maxlength="2000" placeholder="What will students learn in this lesson?"></textarea>
+    </label>
+    <label>Recorded lesson video
+      <input type="file" name="video" accept=".mp4,.webm,video/mp4,video/webm" required>
+      <small class="muted">Upload a recording; students can pause and continue whenever they like.</small>
+    </label>
+    <label>Chapter PDF <span class="muted">(optional, max 10 MB)</span>
+      <input type="file" name="pdf" accept=".pdf,application/pdf">
+    </label>
+    <div class="lesson-submit"><button type="submit">Publish lesson</button></div>
+  </form>
+</section>
+
+<section class="lesson-library">
+  <div class="library-heading"><div><p class="form-kicker">YOUR LEARNING COLLECTION</p><h2>Published lessons</h2><p class="muted">Every chapter is a new chance to understand more.</p></div><span class="library-count"><strong>{{ lessons|length }}</strong> lesson{{ '' if lessons|length == 1 else 's' }}</span></div>
+  <div class="lesson-grid">
+    {% for lesson in lessons %}
+    <article class="lesson-card">
+      <div class="lesson-card-top"><span class="lesson-icon" aria-hidden="true">▶</span><span class="lesson-length">{{ lesson['duration_minutes'] }} min</span></div>
+      <p class="lesson-subject">{{ lesson['class_name'] }} · {{ lesson['subject'] }}</p>
+      <h3>{{ lesson['chapter'] }}</h3>
+      <p class="lesson-title">{{ lesson['title'] }}</p>
+      <div class="lesson-card-stats"><span>{{ lesson['students_watched'] }} started</span><span>{{ lesson['average_progress'] or 0 }}% avg. progress</span></div>
+      <progress value="{{ lesson['average_progress'] or 0 }}" max="100" aria-label="Average student progress"></progress>
+      <a class="button secondary" href="{{ url_for('study.video_report', lesson_id=lesson['id']) }}">View student report</a>
+    </article>
+    {% else %}
+    <div class="card empty-state"><span class="lesson-icon" aria-hidden="true">✦</span><h3>Your lesson library starts here</h3><p class="muted">Publish the first recorded chapter to make it available to its class.</p></div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

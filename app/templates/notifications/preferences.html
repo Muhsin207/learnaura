@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Notification settings{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Automatic notification settings</h1>
+  <p class="muted">Choose which automatic in-app updates are sent. Changes affect future notifications only.</p>
+  <form method="post">
+    {{ csrf_field() }}
+    {% for event_type, label in events.items() %}
+    <label class="notification-setting">
+      <input type="checkbox" name="{{ event_type }}" value="1"
+             {% if saved.get(event_type, true) %}checked{% endif %}>
+      <span>{{ label }}</span>
+    </label>
+    {% endfor %}
+    <button type="submit">Save notification settings</button>
+    <a class="button secondary" href="{{ url_for('notifications.in_app_center') }}">Back to notifications</a>
+  </form>
+</section>
+{% endblock %}

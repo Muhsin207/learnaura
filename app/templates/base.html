@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#193b8c">
+  <title>{% block title %}{% endblock %} · Learn Aura</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=22) }}">
+  <script src="{{ url_for('static', filename='app.js', v=4) }}" defer></script>
+</head>
+<body class="app-shell {% block body_class %}{% endblock %} {{ 'login-arrival' if g.login_transition else '' }}">
+{# Navigation entries appear only for modules the signed-in role may access. #}
+{% if g.user %}
+<header class="topbar">
+  <details class="nav-menu">
+    <summary class="nav-toggle" aria-label="Toggle navigation">
+      <span class="hamburger" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span class="nav-toggle-label">Menu</span>
+    </summary>
+    <nav aria-label="Main navigation">
+      {% if can('attendance.view') %}<a href="{{ url_for('attendance.index') }}" class="{{ 'active' if request.blueprint == 'attendance' }}">Attendance</a>{% endif %}
+      {% if can('students.view') %}<a href="{{ url_for('students.index') }}" class="{{ 'active' if request.endpoint in ('students.index', 'students.create', 'students.edit', 'students.import_csv') }}">Students</a>{% endif %}
+      {% if can('students.manage') %}<a href="{{ url_for('students.classes') }}" class="{{ 'active' if request.endpoint == 'students.classes' }}">Classes</a>{% endif %}
+      {% if can('timetable.view') %}<a href="{{ url_for('timetable.index') }}" class="{{ 'active' if request.endpoint == 'timetable.index' }}">Timetable</a>{% endif %}
+      {% if can('study.manage') %}<a href="{{ url_for('study.documents') }}" class="{{ 'active' if request.blueprint == 'study' and request.endpoint == 'study.documents' }}">Study materials</a>{% endif %}
+      {% if can('study.manage') %}<a href="{{ url_for('study.videos') }}" class="{{ 'active' if request.endpoint in ('study.videos', 'study.video_report') }}">Video lessons</a>{% endif %}
+      {% if can('marks.manage') %}<a href="{{ url_for('study.online_tests') }}" class="{{ 'active' if request.endpoint in ('study.online_tests', 'study.new_online_test', 'study.edit_online_test', 'study.add_online_test_question', 'study.publish_online_test') }}">Online tests</a>{% endif %}
+      {% if can('marks.manage') %}<a href="{{ url_for('study.tests') }}" class="{{ 'active' if request.endpoint in ('study.tests', 'study.new_test', 'study.edit_test', 'study.save_marks', 'study.publish_test') }}">Class tests</a>{% endif %}
+      {% if can('portal.manage') %}<a href="{{ url_for('portal.manage') }}" class="{{ 'active' if request.endpoint == 'portal.manage' }}">Portal access</a>{% endif %}
+      {% if can('attendance.view') %}<a href="{{ url_for('reports.index') }}" class="{{ 'active' if request.blueprint == 'reports' }}">Reports</a>{% endif %}
+      {% if can('notifications.view') %}<a href="{{ url_for('notifications.index') }}" class="{{ 'active' if request.endpoint in ('notifications.index', 'notifications.retry_failed') }}">WhatsApp log</a>{% endif %}
+      {% if can('notifications.send') %}<a href="{{ url_for('notifications.broadcasts') }}" class="{{ 'active' if request.endpoint in ('notifications.broadcasts', 'notifications.broadcast_detail') }}">Parent messages</a>{% endif %}
+      {% if can('notifications.in_app') %}<a href="{{ url_for('notifications.in_app_center') }}" class="{{ 'active' if request.endpoint in ('notifications.in_app_center', 'notifications.mark_in_app_read') }}">Notifications{% if unread_notifications %} <span class="notification-count">{{ unread_notifications }}</span>{% endif %}</a>{% endif %}
+      {% if can('notifications.configure') %}<a href="{{ url_for('notifications.preferences') }}" class="{{ 'active' if request.endpoint == 'notifications.preferences' }}">Notification settings</a>{% endif %}
+      {% if can('feedback.manage') %}<a href="{{ url_for('feedback.index') }}" class="{{ 'active' if request.blueprint == 'feedback' }}">Student feedback</a>{% endif %}
+      {% if can('complaints.view') %}<a href="{{ url_for('complaints.index') }}" class="{{ 'active' if request.blueprint == 'complaints' }}">Student complaints</a>{% endif %}
+      {% if can('users.manage') %}<a href="{{ url_for('users.index') }}" class="{{ 'active' if request.blueprint == 'users' }}">Users</a>{% endif %}
+      {% if g.user['role'] == 'teacher' and can('attendance.mark') %}
+      <div class="teacher-attendance-menu" role="group" aria-label="Attendance actions">
+        <a href="{{ url_for('attendance.index') }}">Take attendance</a>
+      </div>
+      {% endif %}
+    </nav>
+  </details>
+  <a class="brand" href="{{ url_for('dashboard.index') }}"><img class="brand-mark" src="{{ url_for('static', filename='learn-aura-mark.png') }}" alt="" aria-hidden="true">Learn Aura</a>
+  <div class="account">
+    <a href="{{ url_for('auth.change_password') }}" title="Change your password">{{ g.user['username'] }}</a>
+    <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
+      {{ csrf_field() }}
+      <button class="link" type="submit">Sign out</button>
+    </form>
+  </div>
+</header>
+{% endif %}
+{% if g.login_transition %}{% include "_login_transition.html" %}{% endif %}
+{% for category, message in get_flashed_messages(with_categories=true) %}
+  <dialog class="flash {{ category }}" role="alertdialog" aria-label="{{ category|title }}" open>
+    <p class="flash-message">{{ message }}</p>
+    <form method="dialog"><button type="submit">Dismiss</button></form>
+  </dialog>
+{% endfor %}
+<main>
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

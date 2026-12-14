@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Student complaints{% endblock %}
+{% block content %}
+<h1>Student complaints</h1>
+<p class="muted">Private to administrators/principals. Teachers and parents cannot view this page.</p>
+<div class="stack">
+{% for complaint in complaints %}
+  <article class="card">
+    <div class="row">
+      <h2>{{ complaint['subject'] }}</h2>
+      <span class="badge {{ 'pending' if complaint['status'] != 'resolved' else 'sent' }}">{{ complaint['status'].replace('_', ' ') }}</span>
+    </div>
+    <p class="muted">{{ complaint['student_name'] }} · {{ complaint['class_name'] }} · Roll {{ complaint['roll_no'] }} · {{ complaint['created_at'] }}</p>
+    <p class="preserve-lines">{{ complaint['message'] }}</p>
+    <form method="post" action="{{ url_for('complaints.update', complaint_id=complaint['id']) }}">
+      {{ csrf_field() }}
+      <label>Status
+        <select name="status">
+          {% for status in ('new', 'in_review', 'resolved') %}
+          <option value="{{ status }}" {{ 'selected' if complaint['status'] == status }}>{{ status.replace('_', ' ')|title }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Administrator note (private)
+        <textarea name="admin_note" rows="2" maxlength="2000">{{ complaint['admin_note'] }}</textarea>
+      </label>
+      <button type="submit">Save update</button>
+    </form>
+  </article>
+{% else %}
+  <p class="muted">No student complaints have been submitted.</p>
+{% endfor %}
+</div>
+{% endblock %}

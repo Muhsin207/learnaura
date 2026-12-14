@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Feedback responses{% endblock %}
+{% block content %}
+<p class="muted"><a href="{{ url_for('feedback.index') }}">Student feedback</a></p>
+<h1>{{ question['question'] }}</h1>
+<p class="muted">{{ question['class_name'] or 'All classes' }} · {{ question['created_at'] }}</p>
+<div class="stack">
+{% for response in responses %}
+  <article class="card">
+    <p>{{ response['response'] }}</p>
+    <p class="muted">{{ response['student_name'] }} · {{ response['student_class'] }} · Roll {{ response['roll_no'] }} · {{ response['updated_at'] if response['updated_at'] else response['created_at'] }}</p>
+  </article>
+{% else %}
+  <p class="muted">No students have replied yet.</p>
+{% endfor %}
+</div>
+{% endblock %}

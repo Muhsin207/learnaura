@@ -1,0 +1,50 @@
+{% extends "portal/base.html" %}
+{% block title %}Online tests{% endblock %}
+{% block content %}
+<section class="student-section">
+  <div class="student-section-heading">
+    <div><p class="student-section-kicker">CHECK YOUR LEARNING</p><h1>Online tests</h1>
+      <p>Take quizzes published for {{ g.portal_account['class_name'] }}.</p>
+    </div>
+    <span class="student-count">{{ quizzes|length }} test{{ '' if quizzes|length == 1 else 's' }}</span>
+  </div>
+  <div class="student-course-grid">
+    {% for quiz in quizzes %}
+    <article class="student-course-card">
+      <div class="course-card-body">
+        <p class="course-chapter">{{ quiz['subject'] }}</p>
+        <h2>{{ quiz['title'] }}</h2>
+        {% if quiz['instructions'] %}<p class="course-description">{{ quiz['instructions'] }}</p>{% endif %}
+        <p>{{ quiz['question_count'] }} question{{ '' if quiz['question_count'] == 1 else 's' }} · {{ quiz['duration_minutes'] }} minutes</p>
+        <p class="muted">{{ quiz['schedule_label'] }}</p>
+        {% if quiz['attempt_id'] %}
+          {% if quiz['attempt_status'] == 'submitted' %}
+          <p class="result-pill">Submitted · {{ quiz['score'] }} / {{ quiz['max_score'] }}</p>
+          <a class="button student-course-button" href="{{ url_for('portal.take_quiz', quiz_id=quiz['id']) }}">View result</a>
+          {% elif quiz['attempt_status'] == 'in_progress' %}
+          <p class="result-pill">Attempt in progress</p>
+          <a class="button student-course-button" href="{{ url_for('portal.take_quiz', quiz_id=quiz['id']) }}">Continue test</a>
+          {% elif quiz['attempt_status'] == 'violation' %}
+          <p class="result-pill">Attempt ended</p>
+          <a class="button student-course-button" href="{{ url_for('portal.take_quiz', quiz_id=quiz['id']) }}">View status</a>
+          {% else %}
+          <p class="result-pill">Test missed or time expired</p>
+          <a class="button secondary student-course-button" href="{{ url_for('portal.take_quiz', quiz_id=quiz['id']) }}">View status</a>
+          {% endif %}
+        {% else %}
+          {% if quiz['window_state'] == 'upcoming' %}
+          <span class="result-pill">Opens at scheduled time</span>
+          {% elif quiz['window_state'] == 'open' %}
+          <a class="button student-course-button" href="{{ url_for('portal.take_quiz', quiz_id=quiz['id']) }}">Start test</a>
+          {% else %}
+          <span class="result-pill">Not available</span>
+          {% endif %}
+        {% endif %}
+      </div>
+    </article>
+    {% else %}
+    <div class="student-empty-card"><span aria-hidden="true">✦</span><h2>No online tests yet</h2><p>Your teacher's published quizzes will appear here.</p></div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

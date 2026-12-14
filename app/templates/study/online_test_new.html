@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Create online test{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Create online test</h1>
+  <p class="muted">Choose a start time and duration. Students in the selected class will receive an in-app notification when you publish.</p>
+  <form method="post">
+    {{ csrf_field() }}
+    <label>Class
+      <select name="class_id" required>
+        <option value="">Select a class</option>
+        {% for c in classes %}<option value="{{ c['id'] }}">{{ c['name'] }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Subject <input name="subject" maxlength="80" required></label>
+    <label>Quiz title <input name="title" maxlength="120" required></label>
+    <label>Instructions <textarea name="instructions" maxlength="1000" rows="3"></textarea></label>
+    <label>Scheduled start time <input type="datetime-local" name="starts_at" required></label>
+    <label>Duration (minutes) <input type="number" name="duration_minutes" min="1" max="180" value="30" required></label>
+    <p class="muted">Students have one attempt. The test closes automatically when the duration ends. Leaving the test tab or fullscreen invalidates the attempt.</p>
+    <button type="submit">Create draft</button>
+    <a href="{{ url_for('study.online_tests') }}">Cancel</a>
+  </form>
+</section>
+{% endblock %}

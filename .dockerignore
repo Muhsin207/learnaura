@@ -1,0 +1,17 @@
+.git
+.venv
+__pycache__
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+instance
+*.sqlite3*
+.env
+.env.*
+!.env.example
+study_documents
+study_videos
+profile_photos
+backups
+tests

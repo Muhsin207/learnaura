@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Study materials{% endblock %}
+{% block content %}
+<h1>Study materials</h1>
+<section class="card">
+  <h2>Upload a document</h2>
+  <form method="post" enctype="multipart/form-data">
+    {{ csrf_field() }}
+    <label>Class
+      <select name="class_id" required>
+        <option value="">Select a class</option>
+        {% for c in classes %}<option value="{{ c['id'] }}">{{ c['name'] }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Subject <input name="subject" maxlength="80" required></label>
+    <label>Document title <input name="title" maxlength="120" required></label>
+    <label>File (PDF, DOCX, JPG, JPEG, or PNG; max 10 MB)
+      <input type="file" name="file" accept=".pdf,.docx,.jpg,.jpeg,.png" required>
+    </label>
+    <button type="submit">Upload document</button>
+  </form>
+</section>
+<h2>Uploaded documents</h2>
+<table>
+  <thead><tr><th>Class</th><th>Subject</th><th>Title</th><th>File</th><th>Uploaded</th></tr></thead>
+  <tbody>
+  {% for document in documents %}
+    <tr>
+      <td>{{ document['class_name'] }}</td><td>{{ document['subject'] }}</td>
+      <td>{{ document['title'] }}</td>
+      <td><a href="{{ url_for('study.download_staff_document', document_id=document['id']) }}">{{ document['original_filename'] }}</a></td>
+      <td>{{ document['uploaded_at'][:10] }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">No study documents uploaded.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

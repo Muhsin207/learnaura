@@ -1,0 +1,33 @@
+{% extends "portal/base.html" %}
+{% block title %}{{ 'Family updates' if g.portal_account['account_type'] == 'parent' else 'Notifications' }}{% endblock %}
+{% block content %}
+<section class="student-section">
+  <div class="student-section-heading">
+    <div>
+      <p class="student-section-kicker">IMPORTANT UPDATES</p>
+      <h1>{{ 'Family updates' if g.portal_account['account_type'] == 'parent' else 'Notifications' }}</h1>
+      <p>{% if g.portal_account['account_type'] == 'parent' %}Attendance and test updates for {{ g.portal_account['student_name'] }}.{% else %}Updates about your class, lessons, and tests.{% endif %}</p>
+    </div>
+    <span class="student-count">{{ unread }} unread</span>
+  </div>
+  <div class="notification-feed">
+    {% for notification in rows %}
+    <article class="notification-item {{ 'unread' if not notification['read_at'] else '' }}">
+      <div>
+        <h2>{% if not notification['read_at'] %}<span class="notification-dot" aria-label="Unread"></span>{% endif %}{{ notification['title'] }}</h2>
+        <p>{{ notification['body'] }}</p>
+        <small>{{ notification['created_at'] }}</small>
+        {% if notification['link'] %}<p><a href="{{ notification['link'] }}">Open details</a></p>{% endif %}
+      </div>
+      {% if not notification['read_at'] %}
+      <form method="post" action="{{ url_for('portal.mark_notification_read', notification_id=notification['id']) }}">
+        {{ csrf_field() }}<button class="secondary" type="submit">Mark read</button>
+      </form>
+      {% endif %}
+    </article>
+    {% else %}
+    <div class="student-empty-card"><span aria-hidden="true">✦</span><h2>You're all caught up</h2><p>{% if g.portal_account['account_type'] == 'parent' %}New attendance and test updates will show here.{% else %}New class and schedule updates will show here.{% endif %}</p></div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

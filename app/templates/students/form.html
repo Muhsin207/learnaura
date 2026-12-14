@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if editing else 'Add' }} student{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ 'Edit' if editing else 'Add' }} student</h1>
+  <form method="post" enctype="multipart/form-data">
+    {{ csrf_field() }}
+    <label>Class
+      <select name="class_id" required>
+        <option value="">Select…</option>
+        {% for c in classes %}<option value="{{ c['id'] }}" {{ 'selected' if student.get('class_id') == c['id'] }}>{{ c['name'] }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Roll number <input name="roll_no" value="{{ student.get('roll_no', '') }}" maxlength="20" required></label>
+    <label>Student name <input name="name" value="{{ student.get('name', '') }}" maxlength="100" required></label>
+    <label>Student mobile (optional; used for student portal recovery)
+      <input name="phone" value="{{ student.get('phone') or '' }}" placeholder="+919876543210" autocomplete="tel">
+    </label>
+    <label>Student email (optional)
+      <input type="email" name="email" value="{{ student.get('email') or '' }}" maxlength="254" autocomplete="email">
+    </label>
+    <label>Guardian name <input name="guardian_name" value="{{ student.get('guardian_name', '') }}" maxlength="100"></label>
+    <label>Guardian WhatsApp number
+      <input name="guardian_phone" value="{{ student.get('guardian_phone') or '' }}" placeholder="+919876543210" required>
+    </label>
+    {% if editing and student.get('photo_key') %}
+    <p><img class="profile-avatar" src="{{ url_for('students.photo', student_id=student['id']) }}" alt="Current student photo"></p>
+    <label class="checkbox-label"><input type="checkbox" name="remove_photo" value="1"> Remove current photo</label>
+    {% endif %}
+    <label>Student photo (JPG, PNG, or WebP; up to 5 MB)
+      <input type="file" name="photo" accept="image/jpeg,image/png,image/webp">
+    </label>
+    <button type="submit">Save</button>
+    <a href="{{ url_for('students.index') }}">Cancel</a>
+  </form>
+</section>
+{% endblock %}
